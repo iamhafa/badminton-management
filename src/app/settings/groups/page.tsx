@@ -8,7 +8,7 @@ import { formatVND } from '@/utils/format';
 import { ChevronRight, Trash2, MapPin, Plus, Users, Venus } from 'lucide-react';
 import Link from 'next/link';
 import SettingsGroupForm from './components/SettingsGroupForm';
-import { useGroupsPage } from './hooks/useGroupsPage';
+import { useGroupsPage } from './hooks/use-groups-page';
 import type { GroupDraft } from './schemas/group.schema';
 
 const NEW_GROUP_DRAFT: GroupDraft = { name: '', female_cap: 50000, default_court_id: '' };
@@ -34,7 +34,7 @@ export default function GroupsManager() {
     <div className="flex flex-col gap-4">
       <Card>
         <CardHeader>
-          <CardTitle>Nhóm của tôi</CardTitle>
+          <CardTitle>Nhóm chơi</CardTitle>
           <CardDescription>Chọn một nhóm để xem và chỉnh sửa thành viên cũng như thiết lập riêng của nhóm đó.</CardDescription>
           {!creating && (
             <CardAction>

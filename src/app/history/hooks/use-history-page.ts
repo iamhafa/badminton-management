@@ -1,26 +1,23 @@
 'use client';
 
-import { useQueryGroups } from '@/hooks/useQueryGroups';
+import { toast } from '@/components/ui/toast';
+import { useQueryGroups } from '@/hooks/use-query-group';
 import {
   useMutateDeleteSession,
   useMutateUpdatePayments,
   useQuerySessions,
   useQueryUnsettledSessions,
-} from '@/hooks/useQuerySessions';
+} from '@/hooks/use-query-session';
 import { confirm } from '@/stores/confirm.store';
 import { ConnectionState, useConnectionStore } from '@/stores/connection.store';
 import type { TPaymentMethod, TSession } from '@/types/session.type';
 import { buildSessionTitle, nowIso } from '@/utils/date';
+import { errorMessage } from '@/utils/error';
 import { formatVND } from '@/utils/format';
 import { useMemo, useState } from 'react';
-import { toast } from 'sonner';
 import { ALL_GROUPS, buildGroupFilterOptions, filterSessionsByGroup, sessionGroupName } from '../utils/filter';
 import { groupSessionsByMonth } from '../utils/month';
 import { unpaidPlayerIds } from '../utils/payment';
-
-function errorMessage(err: unknown): string {
-  return err instanceof Error ? err.message : String(err);
-}
 
 /** State và thao tác của trang Lịch sử. `page.tsx` chỉ lo hiển thị. */
 export function useHistoryPage() {
@@ -77,7 +74,7 @@ export function useHistoryPage() {
       await updatePayments({ sessionId, playerIds, method, paidAt: paidAt ?? nowIso() });
       return true;
     } catch (err) {
-      toast.error(`Không lưu được trạng thái chuyển tiền: ${errorMessage(err)}`);
+      toast.add({ type: 'error', title: `Không lưu được trạng thái chuyển tiền: ${errorMessage(err)}`, priority: 'high' });
       return false;
     }
   }
@@ -95,12 +92,17 @@ export function useHistoryPage() {
     const prevPaidAt = player.paid_at ?? undefined;
     if (!(await savePayments(sessionId, [playerId], paid ? 'TRANSFER' : null))) return;
     const verb = player.rounded_payable < 0 ? 'đã hoàn' : 'đã thu';
-    toast.success(paid ? `${player.name} ${verb}` : `Đã bỏ đánh dấu ${player.name}`, {
+    toast.add({
       id: 'payment-undo',
-      duration: 5000,
-      action: {
-        label: 'Hoàn tác',
-        onClick: () => void savePayments(sessionId, [playerId], prevMethod, prevPaidAt),
+      type: 'success',
+      title: paid ? `${player.name} ${verb}` : `Đã bỏ đánh dấu ${player.name}`,
+      timeout: 5000,
+      actionProps: {
+        children: 'Hoàn tác',
+        onClick: () => {
+          toast.close('payment-undo');
+          void savePayments(sessionId, [playerId], prevMethod, prevPaidAt);
+        },
       },
     });
   }
@@ -116,7 +118,8 @@ export function useHistoryPage() {
       confirmLabel: 'Đánh dấu',
     });
     if (!ok) return;
-    if (await savePayments(session.id, playerIds, 'TRANSFER')) toast.success(`Đã đánh dấu ${count} người đã thu.`);
+    if (await savePayments(session.id, playerIds, 'TRANSFER'))
+      toast.add({ type: 'success', title: `Đã đánh dấu ${count} người đã thu.` });
   }
 
   async function removeSession(session: TSession): Promise<void> {
@@ -131,9 +134,9 @@ export function useHistoryPage() {
     setDeletingId(session.id);
     try {
       await deleteSession(session.id);
-      toast.success(`Đã xóa buổi ${buildSessionTitle(session.iso_date)}.`);
+      toast.add({ type: 'success', title: `Đã xóa buổi ${buildSessionTitle(session.iso_date)}.` });
     } catch (err) {
-      toast.error(`Xóa thất bại: ${errorMessage(err)}`);
+      toast.add({ type: 'error', title: `Xóa thất bại: ${errorMessage(err)}`, priority: 'high' });
     } finally {
       setDeletingId(null);
     }

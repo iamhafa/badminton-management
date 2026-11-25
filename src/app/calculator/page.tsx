@@ -1,22 +1,23 @@
 'use client';
 
 import LoadingState from '@/components/common/LoadingState';
-import { useQueryCourts } from '@/hooks/useQueryCourts';
-import { useQueryGroups } from '@/hooks/useQueryGroups';
-import { useMutateSaveSession } from '@/hooks/useQuerySessions';
-import { useQueryShuttlecocks } from '@/hooks/useQueryShuttlecocks';
+import { toast } from '@/components/ui/toast';
+import { useQueryCourts } from '@/hooks/use-query-court';
+import { useQueryGroups } from '@/hooks/use-query-group';
+import { useMutateSaveSession } from '@/hooks/use-query-session';
+import { useQueryShuttlecocks } from '@/hooks/use-query-shuttlecock';
 import { confirm } from '@/stores/confirm.store';
 import { ConnectionState, useConnectionStore } from '@/stores/connection.store';
 import type { TGroup } from '@/types/group.type';
 import type { TSessionDraft, TSessionInput } from '@/types/session.type';
+import { errorMessage } from '@/utils/error';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
-import { toast } from 'sonner';
 import { useIsClient } from 'usehooks-ts';
 import CalculatorBillSummaryCard from './components/CalculatorBillSummaryCard';
 import CalculatorParticipantSelector from './components/CalculatorParticipantSelector';
 import CalculatorSessionCostForm from './components/CalculatorSessionCostForm';
-import { useCalculator } from './hooks/useCalculator';
+import { useCalculator } from './hooks/use-calculator';
 
 export default function CalculatorPage() {
   const router = useRouter();
@@ -76,15 +77,19 @@ export default function CalculatorPage() {
 
   async function handleSaveSession(draft: TSessionDraft): Promise<void> {
     if (!cloudOnline) {
-      toast.info('Chưa kết nối Cloud nên chưa lưu được.');
+      toast.add({ type: 'info', title: 'Chưa kết nối Cloud nên chưa lưu được.' });
       return;
     }
     try {
       await saveSession(draft);
-      toast.success('Đã lưu buổi chơi vào Lịch sử');
+      toast.add({ type: 'success', title: 'Đã lưu buổi chơi vào Lịch sử' });
       reset();
     } catch (err) {
-      toast.error(`Không thể lưu lên Cloud: ${err instanceof Error ? err.message : String(err)}`);
+      toast.add({
+        type: 'error',
+        title: `Không thể lưu lên Cloud: ${errorMessage(err)}`,
+        priority: 'high',
+      });
     }
   }
 

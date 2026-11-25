@@ -1,7 +1,7 @@
-import { EQueryKey } from '@/libs/enum/query-key.enum';
+import { EQueryKey } from '@/enums/query-key.enum';
 import { SessionApi } from '@/libs/supabase';
 import type { TPaymentMethod, TSession, TSessionDraft } from '@/types/session.type';
-import { useMutation, useQuery, useQueryClient, type QueryClient, type QueryKey } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient, type QueryKey } from '@tanstack/react-query';
 
 type TSessionsSnapshot = [QueryKey, TSession[] | undefined][];
 
@@ -21,6 +21,21 @@ export function useQueryUnsettledSessions() {
     queryFn: () => SessionApi.fetchUnsettled(),
     initialData: [],
     initialDataUpdatedAt: 0,
+  });
+}
+
+/**
+ * Các buổi chơi của 1 tháng ('yyyy-MM'), cho màn hình Thống kê.
+ * Không dùng `initialData: []` như các hook khác: `initialData` được gán cho từng key mới, nên mỗi lần chuyển tháng
+ * sẽ hiện danh sách rỗng (trạng thái "chưa có buổi") trước khi tải xong. `keepPreviousData` giữ tháng cũ trong lúc
+ * tải tháng mới; nơi dùng xử lý `data ?? []` và `isPending` (lần tải đầu).
+ * Key nằm dưới tiền tố `[SESSIONS]` nên các mutation lưu / xóa buổi chơi tự cập nhật query này.
+ */
+export function useQueryMonthSessions(month: string) {
+  return useQuery<TSession[], Error>({
+    queryKey: [EQueryKey.SESSIONS, EQueryKey.SESSIONS_MONTH, month],
+    queryFn: () => SessionApi.fetchByMonth(month),
+    placeholderData: keepPreviousData,
   });
 }
 

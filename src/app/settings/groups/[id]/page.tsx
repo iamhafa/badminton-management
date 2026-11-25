@@ -8,7 +8,7 @@ import { ArrowLeft, Trash2, MapPin, Pencil, Users, Venus } from 'lucide-react';
 import Link from 'next/link';
 import SettingsGroupForm from '../components/SettingsGroupForm';
 import SettingsGroupRosterManager from '../components/SettingsGroupRosterManager';
-import { useGroupDetailPage } from '../hooks/useGroupDetailPage';
+import { useGroupDetailPage } from '../hooks/use-group-detail-page';
 
 export default function GroupDetailPage() {
   const {

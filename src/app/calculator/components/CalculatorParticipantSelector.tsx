@@ -125,7 +125,7 @@ export default function CalculatorParticipantSelector({
             Nhóm này chưa có thành viên cố định.{' '}
             {onNavigateRoster && (
               <button type="button" onClick={onNavigateRoster} className="text-emerald-600 font-semibold underline">
-                Thêm ở Cài đặt › Nhóm của tôi
+                Thêm ở Cài đặt › Nhóm chơi
               </button>
             )}
           </p>

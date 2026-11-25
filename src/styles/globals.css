@@ -128,3 +128,33 @@
     @apply font-sans;
   }
 }
+
+/*
+ * Màu toast theo loại (`toast.add({ type })`). Base UI gắn `data-type` lên từng toast.
+ * Không sửa `components/ui/toast.tsx` (do shadcn quản lý); các quy tắc này nằm ngoài `@layer`
+ * nên được ưu tiên hơn class `bg-popover` mặc định của toast.
+ */
+[data-slot='toast'][data-type='success'] {
+  @apply border-emerald-200 bg-emerald-50 text-emerald-900;
+}
+[data-slot='toast'][data-type='error'] {
+  @apply border-red-200 bg-red-50 text-red-900;
+}
+[data-slot='toast'][data-type='info'] {
+  @apply border-blue-200 bg-blue-50 text-blue-900;
+}
+[data-slot='toast'][data-type='warning'] {
+  @apply border-amber-200 bg-amber-50 text-amber-900;
+}
+[data-slot='toast'][data-type='success'] [data-slot='toast-icon'] {
+  @apply text-emerald-600;
+}
+[data-slot='toast'][data-type='error'] [data-slot='toast-icon'] svg {
+  @apply text-red-600;
+}
+[data-slot='toast'][data-type='info'] [data-slot='toast-icon'] {
+  @apply text-blue-600;
+}
+[data-slot='toast'][data-type='warning'] [data-slot='toast-icon'] {
+  @apply text-amber-600;
+}

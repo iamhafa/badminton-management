@@ -1,7 +1,10 @@
 import ConfirmDialog from '@/components/common/ConfirmDialog';
+import AppSidebar from '@/components/layout/AppSidebar';
 import HeaderLayout from '@/components/layout/HeaderLayout';
 import QueryProvider from '@/components/provider/QueryProvider';
-import { Toaster } from '@/components/ui/sonner';
+import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
+import { Toaster } from '@/components/ui/toast';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import '@/styles/globals.css';
 import { cn } from 'cn';
 import type { Metadata } from 'next';
@@ -29,14 +32,21 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="vi" className={cn('h-full antialiased font-sans', inter.variable)}>
       <body className="min-h-full flex flex-col">
         <QueryProvider>
-          <div className="flex min-h-full flex-1 flex-col gap-0 bg-[#f0f4f8]">
-            <HeaderLayout />
-            <main className="mx-auto w-full max-w-6xl flex-1 px-3 py-3.5 sm:px-4 sm:py-6">{children}</main>
-          </div>
+          <TooltipProvider>
+            <SidebarProvider defaultOpen={true}>
+              <div className="flex min-h-screen w-full flex-col md:flex-row bg-[#f0f4f8]">
+                <AppSidebar />
+                <SidebarInset className="min-w-0 bg-[#f0f4f8]">
+                  <HeaderLayout />
+                  <div className="mx-auto w-full max-w-6xl flex-1 px-3 pt-3.5 pb-6 sm:px-6 sm:pt-6 md:pb-8">{children}</div>
+                </SidebarInset>
+              </div>
+            </SidebarProvider>
+          </TooltipProvider>
         </QueryProvider>
         <ConfirmDialog />
         {/* App đang dùng giao diện sáng nên cố định theme="light" cho thông báo. */}
-        <Toaster theme="dark" position="bottom-center" richColors closeButton />
+        <Toaster />
       </body>
     </html>
   );

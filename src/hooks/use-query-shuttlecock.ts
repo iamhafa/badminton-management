@@ -1,4 +1,4 @@
-import { EQueryKey } from '@/libs/enum/query-key.enum';
+import { EQueryKey } from '@/enums/query-key.enum';
 import { ShuttlecockApi } from '@/libs/supabase';
 import type { TShuttlecock } from '@/types/shuttlecock.type';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';

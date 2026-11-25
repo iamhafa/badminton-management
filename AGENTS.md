@@ -24,6 +24,7 @@ src/
 │   ├── loading.tsx, error.tsx, global-error.tsx, not-found.tsx
 │   ├── calculator/                         # /calculator: components/, hooks/, schemas/, utils/, page.tsx
 │   ├── history/                            # /history: components/, hooks/, utils/, page.tsx
+│   ├── statistics/                         # /statistics: components/, hooks/, utils/, page.tsx
 │   └── settings/                           # /settings/*
 │       ├── layout.tsx                      # Settings tab bar (inline, Client Component)
 │       ├── courts/                         # components/, hooks/, schemas/, page.tsx
@@ -37,12 +38,13 @@ src/
 │   ├── provider/                           # QueryProvider (QueryClient + online/offline listener)
 │   └── ui/                                 # shadcn/ui primitives (@base-ui/react) — DO NOT EDIT DIRECTLY
 │
-├── hooks/                                  # Shared TanStack Query hooks (useQuery*, useMutate*)
+├── hooks/                                  # Shared TanStack Query hooks (use-query-*, use-mobile)
 ├── libs/supabase/                          # Data access layer only: client/supabase.client.ts, types/database.type.ts, api/
+├── libs/enum/                              # Shared enums: query-key.enum.ts (EQueryKey)
 ├── stores/                                 # Zustand UI stores: confirm.store, connection.store
 ├── styles/                                 # globals.css (Tailwind CSS v4)
 ├── types/                                  # Domain types (*.type.ts)
-└── utils/                                  # Pure helpers: date.ts, format.ts
+└── utils/                                  # Pure helpers: date.ts, error.ts, format.ts, session.ts
 ```
 
 ## 2. Core Architectural Rules
@@ -54,13 +56,14 @@ src/
 
 2. **`page.tsx` is UI only**:
    - `page.tsx` holds the screen's main layout and JSX. Do not wrap the whole screen in one big component (e.g. a `HistoryList` rendered alone by the page); `components/` only holds smaller pieces (cards, forms, headers, empty states).
-   - Page state and handlers live in a route hook: `app/calculator/hooks/useCalculator.ts`, `app/settings/<tab>/hooks/use<Tab>Page.ts` (`useCourtsPage`, `useShuttlecocksPage`, `useGroupsPage`, `useGroupDetailPage`), `app/history/hooks/useHistoryPage.ts`.
+   - Page state and handlers live in a route hook: `app/calculator/hooks/use-calculator.ts`, `app/settings/<tab>/hooks/use-<tab>-page.ts` (`use-courts-page.ts`, `use-shuttlecocks-page.ts`, `use-groups-page.ts`, `use-group-detail-page.ts`), `app/history/hooks/use-history-page.ts`, `app/statistics/hooks/use-statistics-page.ts`.
    - Pure calculations live in the route's `utils/` (e.g. `app/calculator/utils/bill.ts` for `calculateBill`). No React there.
 
 3. **Component naming**:
    - Every component file under `src/app/` is prefixed with its top-level screen name, so it is easy to find and never collides with shared components:
      - `/calculator` -> `Calculator*` (`CalculatorBillSummaryCard`, `CalculatorSessionCostForm`, ...)
      - `/history` -> `History*` (`HistorySessionCard`, `HistoryPaymentControl`, ...)
+     - `/statistics` -> `Statistics*` (`StatisticsLeaderboard`, `StatisticsAttendanceTier`, ...)
      - `/settings/*` -> `Settings<Entity>*` (`SettingsCourtForm`, `SettingsGroupForm`, `SettingsGroupMemberForm`, `SettingsGroupRosterManager`, `SettingsShuttlecockForm`)
    - Named exports follow the same prefix (`SettingsCourtAddForm`, `SettingsCourtEditForm`, ...).
    - New route components must follow this prefix rule.
@@ -75,6 +78,7 @@ src/
 5. **`src/libs/`**:
    - Only external service integrations: the Supabase client and the class APIs `CourtApi`, `GroupApi`, `SessionApi`, `ShuttlecockApi` (`src/libs/supabase/`).
    - Writes that touch several tables go through Postgres functions called with `rpc` (`save_session`, `save_group`, `set_default_shuttlecock`), so they run in one transaction.
+   - `src/libs/enum/` holds shared enums; TanStack query / mutation keys always come from `EQueryKey` (`query-key.enum.ts`).
    - Never put UI form schemas, React hooks or calculation helpers in `src/libs/`.
 
 6. **`src/components/ui/`**:
@@ -82,7 +86,7 @@ src/
    - Add new primitives with `pnpm dlx shadcn@latest add <name>` (on this machine prefix with `NODE_OPTIONS=--use-system-ca` if the registry certificate check fails).
 
 7. **Server data vs UI state**:
-   - Server data goes through **TanStack Query** hooks in `src/hooks/useQuery*.ts` only. Save mutations invalidate the matching query key; deleting a session and updating payment marks are optimistic (see ARCHITECTURE.md).
+   - Server data goes through **TanStack Query** hooks in `src/hooks/use-query-*.ts` only. Save mutations invalidate the matching query key; deleting a session and updating payment marks are optimistic (see ARCHITECTURE.md).
    - `src/stores/` (Zustand) holds only small global UI state (`confirm.store.ts`, `connection.store.ts`). No large "God" stores or contexts.
 
 8. **`src/utils/`**:
@@ -92,8 +96,8 @@ src/
    - Inside the same route folder use relative paths (`./components/...`, `../schemas/...`). Everything else uses the `@/` alias.
 
 10. **Routing & redirects** (in `next.config.ts`):
-    - `/` -> `/calculator` (permanent 308), `/settings` -> `/settings/groups` (temporary 307).
-    - Routes: `/calculator`, `/history`, `/settings/groups`, `/settings/groups/[id]`, `/settings/courts`, `/settings/shuttlecocks`.
+    - `/` -> `/statistics` (temporary 307), `/settings` -> `/settings/groups` (temporary 307).
+    - Routes: `/statistics` (default page, first header tab), `/calculator`, `/history`, `/settings/groups`, `/settings/groups/[id]`, `/settings/courts`, `/settings/shuttlecocks`.
     - `typedRoutes` is on: `href` and `router.push()` only accept existing routes.
 
 ## 3. Code Standards & Verification

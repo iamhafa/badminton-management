@@ -1,6 +1,6 @@
 /**
  * Các phần của query key / mutation key TanStack Query. Key là mảng ghép từ các phần này,
- * VD: `[QueryKey.SESSIONS, QueryKey.SESSIONS_UNSETTLED]`. Invalidate theo tiền tố (`[QueryKey.SESSIONS]`)
+ * VD: `[EQueryKey.SESSIONS, EQueryKey.SESSIONS_UNSETTLED]`. Invalidate theo tiền tố (`[EQueryKey.SESSIONS]`)
  * thì làm mới mọi query bắt đầu bằng phần đó.
  */
 export enum EQueryKey {
@@ -12,4 +12,6 @@ export enum EQueryKey {
   SESSIONS_UNSETTLED = 'sessions-unsettled',
   /** `[SESSIONS, SESSIONS_UPDATE_PAYMENTS]`: mutation key của lần đánh dấu chuyển tiền. */
   SESSIONS_UPDATE_PAYMENTS = 'sessions-update-payments',
+  /** `[SESSIONS, SESSIONS_MONTH, 'yyyy-MM']`: các buổi chơi của 1 tháng (màn hình Thống kê). */
+  SESSIONS_MONTH = 'sessions-month',
 }

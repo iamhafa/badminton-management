@@ -1,4 +1,4 @@
-import { EQueryKey } from '@/libs/enum/query-key.enum';
+import { EQueryKey } from '@/enums/query-key.enum';
 import { GroupApi } from '@/libs/supabase';
 import type { TGroup, TGroupSave } from '@/types/group.type';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';

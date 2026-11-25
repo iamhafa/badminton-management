@@ -1,13 +1,15 @@
 'use client';
-import { useMutateDeleteCourt, useMutateSaveCourt, useQueryCourts } from '@/hooks/useQueryCourts';
-import { useQueryGroups } from '@/hooks/useQueryGroups';
+
+import { toast } from '@/components/ui/toast';
+import { useMutateDeleteCourt, useMutateSaveCourt, useQueryCourts } from '@/hooks/use-query-court';
+import { useQueryGroups } from '@/hooks/use-query-group';
 import { confirm } from '@/stores/confirm.store';
 import { ConnectionState, useConnectionStore } from '@/stores/connection.store';
 import type { TCourt } from '@/types/court.type';
 import type { TGroup } from '@/types/group.type';
 import { nowIso } from '@/utils/date';
+import { errorMessage } from '@/utils/error';
 import { useState } from 'react';
-import { toast } from 'sonner';
 import type { CourtDraft } from '../schemas/court.schema';
 /** State và thao tác của trang Sân cầu lông. `page.tsx` chỉ lo hiển thị. */
 export function useCourtsPage() {
@@ -18,9 +20,7 @@ export function useCourtsPage() {
   const { mutateAsync: deleteCourt } = useMutateDeleteCourt();
   const loading: boolean = loadingCourts || loadingGroups;
   const loadError = courtsError ?? groupsError;
-  const loadErrorMessage = loadError
-    ? `Không tải được danh sách sân: ${loadError instanceof Error ? loadError.message : String(loadError)}`
-    : null;
+  const loadErrorMessage = loadError ? `Không tải được danh sách sân: ${errorMessage(loadError)}` : null;
   /** Mỗi lúc chỉ mở 1 form: `'new'` = form thêm sân, id = form sửa sân đó, null = không mở form nào. */
   const [formTarget, setFormTarget] = useState<'new' | string | null>(null);
   const creating: boolean = formTarget === 'new';
@@ -59,10 +59,10 @@ export function useCourtsPage() {
     try {
       await saveCourt(newCourt);
       closeForm();
-      toast.success(`Đã thêm sân "${name}"`);
+      toast.add({ type: 'success', title: `Đã thêm sân "${name}"` });
       return null;
     } catch (err) {
-      return `Lưu thất bại: ${err instanceof Error ? err.message : String(err)}`;
+      return `Lưu thất bại: ${errorMessage(err)}`;
     }
   }
   async function handleSaveEdit(court: TCourt, values: CourtDraft): Promise<string | null> {
@@ -74,10 +74,10 @@ export function useCourtsPage() {
     try {
       await saveCourt(updated);
       closeForm();
-      toast.success(`Đã cập nhật sân "${name}"`);
+      toast.add({ type: 'success', title: `Đã cập nhật sân "${name}"` });
       return null;
     } catch (err) {
-      return `Lưu thất bại: ${err instanceof Error ? err.message : String(err)}`;
+      return `Lưu thất bại: ${errorMessage(err)}`;
     }
   }
   async function handleDelete(court: TCourt): Promise<void> {
@@ -96,9 +96,9 @@ export function useCourtsPage() {
     try {
       await deleteCourt(court.id);
       if (editingId === court.id) closeForm();
-      toast.success(`Đã xóa sân "${court.name}"`);
+      toast.add({ type: 'success', title: `Đã xóa sân "${court.name}"` });
     } catch (err) {
-      toast.error(`Xóa thất bại: ${err instanceof Error ? err.message : String(err)}`);
+      toast.add({ type: 'error', title: `Xóa thất bại: ${errorMessage(err)}`, priority: 'high' });
     }
   }
   return {

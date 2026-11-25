@@ -1,16 +1,18 @@
 'use client';
+
+import { toast } from '@/components/ui/toast';
 import {
   useMutateDeleteShuttlecock,
   useMutateSetDefaultShuttlecock,
   useMutateShuttlecock,
   useQueryShuttlecocks,
-} from '@/hooks/useQueryShuttlecocks';
+} from '@/hooks/use-query-shuttlecock';
 import { confirm } from '@/stores/confirm.store';
 import { ConnectionState, useConnectionStore } from '@/stores/connection.store';
 import type { TShuttlecock } from '@/types/shuttlecock.type';
 import { nowIso } from '@/utils/date';
+import { errorMessage } from '@/utils/error';
 import { useState } from 'react';
-import { toast } from 'sonner';
 import type { ShuttlecockDraft } from '../schemas/shuttlecock.schema';
 /** State và thao tác của trang Loại cầu. `page.tsx` chỉ lo hiển thị. */
 export function useShuttlecocksPage() {
@@ -21,9 +23,7 @@ export function useShuttlecocksPage() {
   const { data, isPending: loading, error: loadError } = useQueryShuttlecocks();
   /** Loại mặc định luôn đứng đầu, các loại còn lại giữ thứ tự tạo. */
   const shuttlecocks: TShuttlecock[] = [...data].sort((a, b) => Number(b.is_default) - Number(a.is_default));
-  const loadErrorMessage = loadError
-    ? `Không tải được danh sách loại cầu: ${loadError instanceof Error ? loadError.message : String(loadError)}`
-    : null;
+  const loadErrorMessage = loadError ? `Không tải được danh sách loại cầu: ${errorMessage(loadError)}` : null;
   /** Mỗi lúc chỉ mở 1 form: `'new'` = form thêm loại cầu, id = form sửa loại đó, null = không mở form nào. */
   const [formTarget, setFormTarget] = useState<'new' | string | null>(null);
   const creating: boolean = formTarget === 'new';
@@ -59,10 +59,10 @@ export function useShuttlecocksPage() {
     try {
       await saveShuttlecock(newShuttlecock);
       closeForm();
-      toast.success(`Đã thêm loại cầu "${name}"`);
+      toast.add({ type: 'success', title: `Đã thêm loại cầu "${name}"` });
       return null;
     } catch (err) {
-      return `Lưu thất bại: ${err instanceof Error ? err.message : String(err)}`;
+      return `Lưu thất bại: ${errorMessage(err)}`;
     }
   }
   async function handleSaveEdit(shuttlecock: TShuttlecock, values: ShuttlecockDraft): Promise<string | null> {
@@ -74,10 +74,10 @@ export function useShuttlecocksPage() {
     try {
       await saveShuttlecock(updated);
       closeForm();
-      toast.success(`Đã cập nhật loại cầu "${name}"`);
+      toast.add({ type: 'success', title: `Đã cập nhật loại cầu "${name}"` });
       return null;
     } catch (err) {
-      return `Lưu thất bại: ${err instanceof Error ? err.message : String(err)}`;
+      return `Lưu thất bại: ${errorMessage(err)}`;
     }
   }
   async function handleDelete(shuttlecock: TShuttlecock): Promise<void> {
@@ -94,18 +94,22 @@ export function useShuttlecocksPage() {
     try {
       await deleteShuttlecock(shuttlecock.id);
       if (editingId === shuttlecock.id) closeForm();
-      toast.success(`Đã xóa loại cầu "${shuttlecock.name}"`);
+      toast.add({ type: 'success', title: `Đã xóa loại cầu "${shuttlecock.name}"` });
     } catch (err) {
-      toast.error(`Xóa thất bại: ${err instanceof Error ? err.message : String(err)}`);
+      toast.add({ type: 'error', title: `Xóa thất bại: ${errorMessage(err)}`, priority: 'high' });
     }
   }
   async function handleSetDefault(shuttlecock: TShuttlecock): Promise<void> {
     if (shuttlecock.is_default) return;
     try {
       await setDefaultShuttlecock(shuttlecock.id);
-      toast.success(`Đã đặt "${shuttlecock.name}" làm loại cầu mặc định`);
+      toast.add({ type: 'success', title: `Đã đặt "${shuttlecock.name}" làm loại cầu mặc định` });
     } catch (err) {
-      toast.error(`Đặt mặc định thất bại: ${err instanceof Error ? err.message : String(err)}`);
+      toast.add({
+        type: 'error',
+        title: `Đặt mặc định thất bại: ${errorMessage(err)}`,
+        priority: 'high',
+      });
     }
   }
   return {

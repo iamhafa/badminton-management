@@ -1,5 +1,6 @@
 'use client';
 
+import { errorMessage } from '@/utils/error';
 import RoleBadge, { GenderTag, ROLE_LABELS } from '@/components/common/RoleBadge';
 import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -43,7 +44,7 @@ export default function SettingsGroupRosterManager({
       await onSave(next);
       return null;
     } catch (err) {
-      return `Lưu thất bại: ${err instanceof Error ? err.message : String(err)}`;
+      return `Lưu thất bại: ${errorMessage(err)}`;
     } finally {
       stopSaving();
     }

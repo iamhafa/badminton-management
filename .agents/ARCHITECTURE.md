@@ -34,9 +34,19 @@ src/
 │   │   │                                   # HistorySessionCard (expandable session, payment marks, delete),
 │   │   │                                   # HistoryPaymentControl (per-player paid toggle, transfer only), HistoryMonthHeader
 │   │   ├── hooks/useHistoryPage.ts         # queries, filters, payment / delete handlers (page state)
-│   │   ├── utils/filter.ts                 # ALL_GROUPS, buildGroupFilterOptions, filterSessionsByGroup, sessionGroupName
+│   │   ├── utils/filter.ts                 # ALL_GROUPS, buildGroupFilterOptions, filterSessionsByGroup
 │   │   ├── utils/month.ts                  # groupSessionsByMonth (with month total / outstanding), sessionDateParts
 │   │   ├── utils/payment.ts                # getPaymentSummary, unpaidPlayerIds, formatPaidAt
+│   │   └── page.tsx
+│   │
+│   ├── statistics/                         # /statistics (monthly statistics)
+│   │   ├── components/                     # StatisticsStatTile, StatisticsCalendarDay, StatisticsSessionItem,
+│   │   │                                   # StatisticsLeaderboard, StatisticsAttendanceTier, StatisticsMedal,
+│   │   │                                   # StatisticsSkeleton, StatisticsEmptyMonth
+│   │   ├── hooks/use-statistics-page.ts        # month / group / day state, wires queries to utils/stats.ts
+│   │   ├── utils/stats.ts                  # buildStatisticsGroups, summarizeSessions, buildCalendar, buildSessionRows, buildLeaderboard
+│   │   ├── utils/calendar.ts               # buildMonthGrid, WEEKDAY_HEADERS
+│   │   ├── utils/color.ts                  # groupColor (group colors, never the app green)
 │   │   └── page.tsx
 │   │
 │   └── settings/                           # /settings/*
@@ -44,17 +54,17 @@ src/
 │       ├── groups/                         # /settings/groups and /settings/groups/[id]
 │       │   ├── page.tsx                    # Group summary list + create group
 │       │   ├── [id]/page.tsx               # Group detail: edit settings, delete, manage members
-│       │   ├── hooks/                      # useGroupsPage, useGroupDetailPage
+│       │   ├── hooks/                      # use-groups-page, use-group-detail-page
 │       │   ├── components/                 # SettingsGroupForm, SettingsGroupRosterManager, SettingsGroupMemberForm
 │       │   └── schemas/                    # group.schema.ts, member.schema.ts
 │       ├── courts/                         # /settings/courts
 │       │   ├── page.tsx
-│       │   ├── hooks/useCourtsPage.ts
+│       │   ├── hooks/use-courts-page.ts
 │       │   ├── components/SettingsCourtForm.tsx
 │       │   └── schemas/court.schema.ts
 │       └── shuttlecocks/                   # /settings/shuttlecocks
 │           ├── page.tsx
-│           ├── hooks/useShuttlecocksPage.ts
+│           ├── hooks/use-shuttlecocks-page.ts
 │           ├── components/SettingsShuttlecockForm.tsx
 │           └── schemas/shuttlecock.schema.ts
 │
@@ -66,11 +76,12 @@ src/
 │   └── ui/                                 # shadcn/ui primitives — DO NOT EDIT DIRECTLY
 │
 ├── hooks/                                  # Shared TanStack Query hooks
-│   ├── useQueryCourts.ts                   # useQueryCourts, useMutateSaveCourt, useMutateDeleteCourt
-│   ├── useQueryGroups.ts                   # useQueryGroups, useMutateSaveGroup, useMutateDeleteGroup
-│   ├── useQuerySessions.ts                 # useQuerySessions, useQueryUnsettledSessions, useMutateSaveSession,
+│   ├── use-query-courts.ts                 # useQueryCourts, useMutateSaveCourt, useMutateDeleteCourt
+│   ├── use-query-groups.ts                 # useQueryGroups, useMutateSaveGroup, useMutateDeleteGroup
+│   ├── use-query-sessions.ts               # useQuerySessions, useQueryUnsettledSessions, useQueryMonthSessions, useMutateSaveSession,
 │   │                                       # useMutateDeleteSession, useMutateUpdatePayments
-│   └── useQueryShuttlecocks.ts             # useQueryShuttlecocks, useMutateShuttlecock, useMutateSetDefaultShuttlecock, useMutateDeleteShuttlecock
+│   ├── use-query-shuttlecocks.ts           # useQueryShuttlecocks, useMutateShuttlecock, useMutateSetDefaultShuttlecock, useMutateDeleteShuttlecock
+│   └── use-mobile.ts                       # useIsMobile hook for mobile breakpoint detection
 │
 ├── libs/supabase/                          # Data access layer only
 │   ├── client/supabase.client.ts           # SupabaseClientApi base class: lazy client (env validated with zod), isNetworkError
@@ -122,6 +133,7 @@ src/
 ### 3.6. `src/utils/`
 
 - Stateless, deterministic, no React / DOM / network dependencies. Concise file names (`date.ts`, not `date-utils.ts`).
+- `session.ts` holds helpers shared by several routes: `countPlayers`, `sessionGroupKey` (group id, or `deleted:<group_name>` for sessions of a deleted group), `sessionGroupName`.
 
 ---
 
@@ -150,8 +162,9 @@ Supabase (Postgres, REST via PostgREST)
 
 2. **Mutations**
    - Save mutations invalidate their query key (`['courts']`, `['groups']`, ...) so the list is re-fetched from the database.
-   - Exceptions (optimistic): `useMutateDeleteSession` removes the session from every `['sessions', ...]` cache immediately, and `useMutateUpdatePayments` applies payment marks immediately. Both restore the previous caches if the write fails. After a payment write, only `['sessions', 'unsettled']` is re-fetched (after the last of several quick writes), so a session that becomes settled leaves the "Chưa thu đủ" list.
+   - Exceptions (optimistic): `useMutateDeleteSession` removes the session from every `['sessions', ...]` cache immediately, and `useMutateUpdatePayments` applies payment marks immediately. Both restore the previous caches if the write fails. After a payment write, only `['sessions', 'sessions-unsettled']` is re-fetched (after the last of several quick writes), so a session that becomes settled leaves the "Chưa thu đủ" list.
 
+   - `useQueryMonthSessions(month)` (key `['sessions', 'sessions-month', 'yyyy-MM']`, `SessionApi.fetchByMonth`) loads one month for /statistics. It uses `placeholderData: keepPreviousData` instead of `initialData: []`, so switching months keeps the previous month on screen instead of flashing the empty state. Being under the `['sessions']` prefix, it is refreshed / updated by every session mutation above.
 3. **Connection status**
    - `QueryProvider` sets `connection.store` from two sources: every query success/error (`QueryCache` callbacks) and the browser `online`/`offline` events.
    - `HeaderLayout` shows the status. Pages disable edit actions while not online.
@@ -173,7 +186,12 @@ Supabase (Postgres, REST via PostgREST)
 - Marking / unmarking one player shows a toast with "Hoàn tác" that restores the previous method and `paid_at`.
 - Amounts come from `rounded_payable` on the same row: > 0 must pay, < 0 gets a refund (e.g. the water buyer), 0 needs nothing.
 - `SessionApi.updatePayments(sessionId, playerIds, method, paidAt)` updates those two columns for the given players in one request.
-- "Chưa thu đủ" filtering runs in the database: `SessionApi.fetchUnsettled()` embeds `session_players` a second time as an empty `unpaid:session_players!inner()` filtered by `paid_method is null` and `rounded_payable <> 0` (query key `['sessions', 'unsettled']`). The group filter is still applied in the browser on top of it. Per-session payment summaries and outstanding totals are computed in the browser (`app/history/utils/payment.ts`).
+- "Chưa thu đủ" filtering runs in the database: `SessionApi.fetchUnsettled()` embeds `session_players` a second time as an empty `unpaid:session_players!inner()` filtered by `paid_method is null` and `rounded_payable <> 0` (query key `['sessions', 'sessions-unsettled']`). The group filter is still applied in the browser on top of it. Per-session payment summaries and outstanding totals are computed in the browser (`app/history/utils/payment.ts`).
+
+### Statistics screen
+- One month at a time (default: the current month; "next" stops at the current month). Figures count every `session_players` row, guests included.
+- Leaderboard per group, regular members only (`type = 'REGULAR'`, `player_id = members.id`): current members of the group (0 sessions shown too) plus people who played that month but have left the group (name / gender from their latest session). Deleted groups list only people who played.
+- Dense ranking by session count: equal counts share a rank and the next count gets the next rank (6, 5, 5, 4 → 1, 2, 2, 3). Each rank is one attendance tier ("Đi đủ 7/7 buổi", "Đi 6/7 buổi"... "Chưa đi buổi nào"); the first 3 tiers with at least 1 session get a gold / silver / bronze medal, and the card header names the top tier.
 
 ## 6. Data Model, Forms & Schemas
 
@@ -190,11 +208,12 @@ export type GroupDraft = z.infer<typeof groupFormSchema>; // { name, female_cap,
 
 Configured in `next.config.ts`:
 
-- `/` ➔ `/calculator` (permanent 308)
+- `/` ➔ `/statistics` (temporary 307; it was `/calculator` with a permanent 308 before, so browsers that visited earlier may still have the old redirect cached)
 - `/settings` ➔ `/settings/groups` (temporary 307)
 
 Routes:
 
+- `/statistics`: monthly statistics (calendar, sessions, member leaderboard); default page and first header tab
 - `/calculator`: session cost calculation
 - `/history`: saved sessions
 - `/settings/groups`: group list

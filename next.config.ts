@@ -14,11 +14,10 @@ const nextConfig: NextConfig = {
   redirects: () => [
     {
       source: '/',
-      destination: '/calculator',
-      // permanent: true -> HTTP 308 (Permanent Redirect). Browsers and search engines cache it,
-      // so later visits to "/" may go straight to "/calculator" without asking the server.
-      // Only use it when the target will not change; otherwise a stale cached redirect is hard to undo.
-      permanent: true,
+      destination: '/statistics',
+      // permanent: false -> HTTP 307 (Temporary Redirect). Trang mặc định đã đổi 1 lần (trước là /calculator với 308,
+      // trình duyệt từng ghé có thể vẫn nhớ redirect cũ), nên giữ 307 để lần sau đổi tiếp không bị kẹt cache.
+      permanent: false,
     },
     {
       source: '/settings',

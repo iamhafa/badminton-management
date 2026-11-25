@@ -1,3 +1,4 @@
+import { errorMessage } from '@/utils/error';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import type { Database } from '../types/database.type';
@@ -43,7 +44,7 @@ export abstract class SupabaseClientApi {
   }
 
   public static isNetworkError(error: unknown): boolean {
-    const message = error instanceof Error ? error.message : String(error);
+    const message = errorMessage(error);
     return /failed to fetch|networkerror|load failed|network request failed|fetch failed/i.test(message);
   }
 }

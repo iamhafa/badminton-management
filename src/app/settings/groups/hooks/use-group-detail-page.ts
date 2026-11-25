@@ -1,15 +1,16 @@
 'use client';
 
-import { useQueryCourts } from '@/hooks/useQueryCourts';
-import { useMutateDeleteGroup, useMutateSaveGroup, useQueryGroups } from '@/hooks/useQueryGroups';
-import { useQuerySessions } from '@/hooks/useQuerySessions';
+import { toast } from '@/components/ui/toast';
+import { useQueryCourts } from '@/hooks/use-query-court';
+import { useMutateDeleteGroup, useMutateSaveGroup, useQueryGroups } from '@/hooks/use-query-group';
+import { useQuerySessions } from '@/hooks/use-query-session';
 import { confirm } from '@/stores/confirm.store';
 import { ConnectionState, useConnectionStore } from '@/stores/connection.store';
 import type { TGroupSave } from '@/types/group.type';
 import type { TMemberDraft } from '@/types/player.type';
+import { errorMessage } from '@/utils/error';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
-import { toast } from 'sonner';
 import type { GroupDraft } from '../schemas/group.schema';
 import { deleteGroupConfirmOptions } from '../utils/delete-group';
 
@@ -50,10 +51,10 @@ export function useGroupDetailPage() {
     try {
       await saveGroup(updated);
       setIsEditing(false);
-      toast.success(`Đã cập nhật thông tin nhóm "${draft.name}"`);
+      toast.add({ type: 'success', title: `Đã cập nhật thông tin nhóm "${draft.name}"` });
       return null;
     } catch (err) {
-      return `Lưu thất bại: ${err instanceof Error ? err.message : String(err)}`;
+      return `Lưu thất bại: ${errorMessage(err)}`;
     }
   }
 
@@ -63,10 +64,10 @@ export function useGroupDetailPage() {
     if (!(await confirm(deleteGroupConfirmOptions(group, sessionCount)))) return;
     try {
       await deleteGroup(group.id);
-      toast.success(`Đã xóa nhóm "${group.name}"`);
+      toast.add({ type: 'success', title: `Đã xóa nhóm "${group.name}"` });
       router.push('/settings/groups');
     } catch (err) {
-      toast.error(`Xóa thất bại: ${err instanceof Error ? err.message : String(err)}`);
+      toast.add({ type: 'error', title: `Xóa thất bại: ${errorMessage(err)}`, priority: 'high' });
     }
   }
   async function handleSaveMembers(members: TMemberDraft[]): Promise<void> {
@@ -74,9 +75,13 @@ export function useGroupDetailPage() {
     const updated: TGroupSave = { ...group, members };
     try {
       await saveGroup(updated);
-      toast.success('Đã lưu danh sách thành viên');
+      toast.add({ type: 'success', title: 'Đã lưu danh sách thành viên' });
     } catch (err) {
-      toast.error(`Lưu thành viên thất bại: ${err instanceof Error ? err.message : String(err)}`);
+      toast.add({
+        type: 'error',
+        title: `Lưu thành viên thất bại: ${errorMessage(err)}`,
+        priority: 'high',
+      });
     }
   }
 

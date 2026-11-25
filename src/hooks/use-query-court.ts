@@ -1,4 +1,4 @@
-import { EQueryKey } from '@/libs/enum/query-key.enum';
+import { EQueryKey } from '@/enums/query-key.enum';
 import { CourtApi } from '@/libs/supabase';
 import type { TCourt } from '@/types/court.type';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';

@@ -1,14 +1,15 @@
 'use client';
 
-import { useQueryCourts } from '@/hooks/useQueryCourts';
-import { useMutateDeleteGroup, useMutateSaveGroup, useQueryGroups } from '@/hooks/useQueryGroups';
-import { useQuerySessions } from '@/hooks/useQuerySessions';
+import { toast } from '@/components/ui/toast';
+import { useQueryCourts } from '@/hooks/use-query-court';
+import { useMutateDeleteGroup, useMutateSaveGroup, useQueryGroups } from '@/hooks/use-query-group';
+import { useQuerySessions } from '@/hooks/use-query-session';
 import { confirm } from '@/stores/confirm.store';
 import { ConnectionState, useConnectionStore } from '@/stores/connection.store';
 import type { TGroup, TGroupSave } from '@/types/group.type';
 import { nowIso } from '@/utils/date';
+import { errorMessage } from '@/utils/error';
 import { useRouter } from 'next/navigation';
-import { toast } from 'sonner';
 import { useBoolean } from 'usehooks-ts';
 import type { GroupDraft } from '../schemas/group.schema';
 import { deleteGroupConfirmOptions } from '../utils/delete-group';
@@ -25,9 +26,7 @@ export function useGroupsPage() {
 
   const loading: boolean = groupIsPending || courtIsPending || sessionIsPending || saveGroupPending;
   const loadError = groupError ?? courtError ?? sessionError;
-  const loadErrorMessage = loadError
-    ? `Không tải được danh sách nhóm: ${loadError instanceof Error ? loadError.message : String(loadError)}`
-    : null;
+  const loadErrorMessage = loadError ? `Không tải được danh sách nhóm: ${errorMessage(loadError)}` : null;
   const { value: creating, setTrue: openCreating, setFalse: closeCreating } = useBoolean(false);
   const disabled: boolean = !cloudOnline;
 
@@ -52,11 +51,11 @@ export function useGroupsPage() {
     try {
       await saveGroup(group);
       closeCreating();
-      toast.success(`Đã tạo nhóm "${group.name}"`);
+      toast.add({ type: 'success', title: `Đã tạo nhóm "${group.name}"` });
       router.push(`/settings/groups/${group.id}`);
       return null;
     } catch (err) {
-      return `Lưu thất bại: ${err instanceof Error ? err.message : String(err)}`;
+      return `Lưu thất bại: ${errorMessage(err)}`;
     }
   }
 
@@ -65,9 +64,9 @@ export function useGroupsPage() {
     if (!(await confirm(deleteGroupConfirmOptions(group, sessionCount)))) return;
     try {
       await deleteGroup(group.id);
-      toast.success(`Đã xóa nhóm "${group.name}"`);
+      toast.add({ type: 'success', title: `Đã xóa nhóm "${group.name}"` });
     } catch (err) {
-      toast.error(`Xóa thất bại: ${err instanceof Error ? err.message : String(err)}`);
+      toast.add({ type: 'error', title: `Xóa thất bại: ${errorMessage(err)}`, priority: 'high' });
     }
   }
 

@@ -1,5 +1,5 @@
 import { cn } from 'cn';
-import { LoaderCircle } from 'lucide-react';
+import { LoaderIcon } from 'lucide-react';
 
 interface LoadingStateProps {
   className?: string;
@@ -15,7 +15,7 @@ export default function LoadingState({ className }: LoadingStateProps) {
         className,
       )}
     >
-      <LoaderCircle className="size-4 animate-spin" />
+      <LoaderIcon className="size-4 animate-spin" />
       Đang tải...
     </div>
   );

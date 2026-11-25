@@ -1,12 +1,11 @@
 'use client';
 
-import { Button } from '@/components/ui/button';
+import ReloadButton from '@/components/common/ReloadButton';
 import { cn } from 'cn';
-import { RotateCcw } from 'lucide-react';
 import { HistoryAllSettled, HistoryEmpty, HistorySkeleton } from './components/HistoryEmptyStates';
 import HistoryMonthHeader from './components/HistoryMonthHeader';
 import HistorySessionCard from './components/HistorySessionCard';
-import { useHistoryPage } from './hooks/useHistoryPage';
+import { useHistoryPage } from './hooks/use-history-page';
 import { ALL_GROUPS } from './utils/filter';
 
 export default function HistoryPage() {
@@ -37,9 +36,7 @@ export default function HistoryPage() {
     <section className="mx-auto flex w-full max-w-3xl flex-col gap-3">
       <div className="flex items-center justify-between">
         <h2 className="text-base font-semibold">Lịch sử buổi chơi ({visibleCount})</h2>
-        <Button variant="ghost" size="sm" onClick={refresh} disabled={loading || !cloudOnline}>
-          <RotateCcw className={cn(loading && 'animate-spin')} /> Tải lại
-        </Button>
+        <ReloadButton onClick={refresh} loading={loading} disabled={!cloudOnline} />
       </div>
 
       {totalCount > 0 && (

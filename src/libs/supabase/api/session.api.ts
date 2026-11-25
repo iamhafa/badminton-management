@@ -1,4 +1,5 @@
 import type { TPaymentMethod, TSession, TSessionDraft } from '@/types/session.type';
+import { addMonths, format, parse } from 'date-fns';
 import { SupabaseClientApi } from '../client/supabase.client';
 
 /** Buổi chơi: bảng `sessions` + từng người chơi trong bảng `session_players`. */
@@ -19,10 +20,40 @@ export class SessionApi extends SupabaseClientApi {
   }
 
   /**
+   * Các buổi chơi có ngày chơi trong tháng `month` ('yyyy-MM'), kèm người chơi như `fetchAll`.
+   * Mới nhất trước (khớp index `sessions_iso_date`). `iso_date` là cột `date` nên so sánh chuỗi 'yyyy-MM-dd' không lệch múi giờ.
+   */
+  static async fetchByMonth(month: string): Promise<TSession[]> {
+    const start: Date = parse(month, 'yyyy-MM', new Date());
+
+    const { data, error } = await this.database
+      .from('sessions')
+      .select('*, session_players(*)')
+      .gte('iso_date', format(start, 'yyyy-MM-dd'))
+      .lt('iso_date', format(addMonths(start, 1), 'yyyy-MM-dd'))
+      .order('iso_date', {
+        ascending: false,
+      })
+      .order('created_at', {
+        ascending: false,
+      })
+      .order('position', {
+        referencedTable: 'session_players',
+        ascending: true,
+      });
+    if (error) throw error;
+
+    return data as TSession[];
+  }
+
+  /**
    * Các buổi chơi chưa thu đủ: còn ít nhất 1 người cần chuyển / được hoàn tiền (`rounded_payable <> 0`)
    * mà chưa được đánh dấu (`paid_method is null`). Mới nhất trước, kèm đủ người chơi như `fetchAll`.
    * `unpaid` là lần nhúng thứ 2 của `session_players`, rỗng `()` nên không trả về dữ liệu, chỉ dùng để lọc;
    * `!inner` bỏ các buổi không có dòng nào khớp.
+   *
+   * Khi `session_players` được nhúng 2 lần, PostgREST bỏ qua `session_players.order=position.asc`
+   * và trả người chơi theo thứ tự bất kỳ, nên sắp lại theo `position` ở đây để giống `fetchAll`.
    */
   static async fetchUnsettled(): Promise<TSession[]> {
     const { data, error } = await this.database
@@ -32,13 +63,14 @@ export class SessionApi extends SupabaseClientApi {
       .neq('unpaid.rounded_payable', 0)
       .order('created_at', {
         ascending: false,
-      })
-      .order('position', {
-        referencedTable: 'session_players',
-        ascending: true,
       });
     if (error) throw error;
-    return data as TSession[];
+
+    const sessions = data as TSession[];
+    sessions.forEach((session: TSession) => {
+      session.session_players.sort((a, b) => a.position - b.position);
+    });
+    return sessions;
   }
 
   /**

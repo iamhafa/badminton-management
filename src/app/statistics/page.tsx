@@ -1,0 +1,206 @@
+'use client';
+
+import ReloadButton from '@/components/common/ReloadButton';
+import { Button } from '@/components/ui/button';
+import { formatVND } from '@/utils/format';
+import { cn } from 'cn';
+import { CalendarDays, ChevronLeft, ChevronRight, Feather, UsersRound, Wallet } from 'lucide-react';
+import StatisticsCalendarDay from './components/StatisticsCalendarDay';
+import StatisticsEmptyMonth from './components/StatisticsEmptyMonth';
+import StatisticsLeaderboard from './components/StatisticsLeaderboard';
+import StatisticsSessionItem from './components/StatisticsSessionItem';
+import StatisticsSkeleton from './components/StatisticsSkeleton';
+import StatisticsStatTile from './components/StatisticsStatTile';
+import { useStatisticsPage } from './hooks/use-statistics-page';
+import { WEEKDAY_HEADERS } from './utils/calendar';
+
+/** 1 chữ số thập phân kiểu Việt Nam, VD: 5,2. */
+function formatAverage(value: number): string {
+  return value.toLocaleString('vi-VN', { maximumFractionDigits: 1 });
+}
+
+export default function StatisticsPage() {
+  const {
+    cloudOnline,
+    loading,
+    switchingMonth,
+    error,
+    refresh,
+    monthTitle,
+    yearLabel,
+    canGoNext,
+    goPrevMonth,
+    goNextMonth,
+    groupOptions,
+    groupFilter,
+    changeGroup,
+    figures,
+    calendar,
+    selectedDate,
+    toggleDate,
+    showWholeMonth,
+    sessionRows,
+    hiddenSessionCount,
+    showAllSessions,
+    leaderboards,
+  } = useStatisticsPage();
+
+  const average = (value: number): number => (figures.sessionCount ? value / figures.sessionCount : 0);
+
+  return (
+    <section className="mx-auto flex w-full max-w-5xl flex-col gap-3">
+      {/* Tiêu đề + chọn tháng */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <h2 className="text-base font-semibold">
+            Thống kê {monthTitle.toLowerCase()}/{yearLabel}
+          </h2>
+          <div className="flex items-center rounded-md border border-gray-200 bg-white shadow-2xs">
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              onClick={goPrevMonth}
+              aria-label="Tháng trước"
+              className="size-6 text-gray-600 hover:text-gray-900"
+            >
+              <ChevronLeft className="size-3.5" />
+            </Button>
+            <div className="h-3 w-px bg-gray-200" />
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              onClick={goNextMonth}
+              disabled={!canGoNext}
+              aria-label="Tháng sau"
+              className="size-6 text-gray-600 hover:text-gray-900"
+            >
+              <ChevronRight className="size-3.5" />
+            </Button>
+          </div>
+        </div>
+        <ReloadButton onClick={refresh} loading={loading || switchingMonth} disabled={!cloudOnline} />
+      </div>
+
+      {/* Lọc theo nhóm, cùng kiểu với trang Lịch sử */}
+      <fieldset className="flex min-w-0 flex-wrap gap-1.5">
+        <legend className="sr-only">Lọc theo nhóm</legend>
+        {groupOptions.map((opt) => (
+          <button
+            key={opt.id}
+            type="button"
+            onClick={() => changeGroup(opt.id)}
+            aria-pressed={groupFilter === opt.id}
+            className={cn(
+              'flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors',
+              groupFilter === opt.id
+                ? 'border-[#0a6c44] bg-[#0a6c44] text-white'
+                : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50',
+            )}
+          >
+            {opt.color && <span className={cn('size-2 rounded-full', opt.color.dot)} />}
+            {opt.name} ({opt.count})
+          </button>
+        ))}
+      </fieldset>
+
+      {error && <p className="text-sm text-destructive">{error}</p>}
+
+      {loading ? (
+        <StatisticsSkeleton />
+      ) : figures.sessionCount === 0 ? (
+        <StatisticsEmptyMonth />
+      ) : (
+        // Đang tải tháng mới: giữ dữ liệu tháng trước đó và làm mờ đi.
+        <div className={cn('flex flex-col gap-3 transition-opacity', switchingMonth && 'opacity-60')} aria-busy={switchingMonth}>
+          {/* Số liệu tổng của tháng */}
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <StatisticsStatTile icon={CalendarDays} label="Số buổi" value={String(figures.sessionCount)} />
+            <StatisticsStatTile
+              icon={Wallet}
+              label="Tổng chi phí"
+              value={formatVND(figures.totalCost)}
+              hint={`~${formatVND(average(figures.totalCost))} / buổi`}
+            />
+            <StatisticsStatTile
+              icon={UsersRound}
+              label="Lượt tham gia"
+              value={String(figures.participantCount)}
+              hint={`${formatAverage(average(figures.participantCount))} người / buổi`}
+            />
+            <StatisticsStatTile
+              icon={Feather}
+              label="Cầu đã dùng"
+              value={`${figures.shuttlesUsed} quả`}
+              hint={`${formatAverage(average(figures.shuttlesUsed))} quả / buổi`}
+            />
+          </div>
+
+          <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-3 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+            {/* Lịch và danh sách buổi chơi */}
+            <div className="flex min-w-0 flex-col gap-4 rounded-2xl border border-gray-100 bg-white p-3.5 shadow-sm sm:p-5">
+              <div>
+                <h3 className="text-sm font-bold text-gray-900">Lịch chơi</h3>
+                <p className="text-xs text-gray-500">Chạm vào ngày có chấm màu để xem buổi chơi của ngày đó.</p>
+              </div>
+              <div className="grid grid-cols-7 gap-y-1">
+                {WEEKDAY_HEADERS.map((weekday) => (
+                  <span
+                    key={weekday.label}
+                    className={cn('text-center text-[11px] font-bold', weekday.isSunday ? 'text-red-500' : 'text-gray-400')}
+                  >
+                    {weekday.label}
+                  </span>
+                ))}
+                {calendar.map((cell, i) =>
+                  cell ? (
+                    <StatisticsCalendarDay
+                      key={cell.isoDate}
+                      day={cell.day}
+                      colors={cell.colors}
+                      selected={cell.isoDate === selectedDate}
+                      onSelect={() => toggleDate(cell.isoDate)}
+                    />
+                  ) : (
+                    <span key={`empty-${i}`} />
+                  ),
+                )}
+              </div>
+
+              <div className="flex items-baseline justify-between gap-2 border-t border-gray-100 pt-3">
+                <h3 className="text-xs font-bold tracking-wider text-gray-500 uppercase">
+                  {selectedDate ? 'Buổi chơi trong ngày' : `${figures.sessionCount} buổi trong tháng`}
+                </h3>
+                {selectedDate && (
+                  <button type="button" onClick={showWholeMonth} className="text-xs font-semibold text-[#059669] hover:underline">
+                    Xem cả tháng
+                  </button>
+                )}
+              </div>
+              <ul className="flex flex-col gap-3">
+                {sessionRows.map((session) => (
+                  <StatisticsSessionItem key={session.id} session={session} />
+                ))}
+              </ul>
+              {hiddenSessionCount > 0 && (
+                <button
+                  type="button"
+                  onClick={showAllSessions}
+                  className="self-start text-xs font-semibold text-[#059669] hover:underline"
+                >
+                  Xem thêm {hiddenSessionCount} buổi
+                </button>
+              )}
+            </div>
+
+            {/* Thành viên năng nổ: bảng xếp hạng theo từng nhóm */}
+            <div className="flex flex-col gap-3">
+              {leaderboards.map((board) => (
+                <StatisticsLeaderboard key={board.groupKey} board={board} />
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
