@@ -14,6 +14,7 @@ export default function GroupDetailPage() {
   const {
     group,
     courts,
+    roles,
     sessions,
     cloudOnline,
     disabled,
@@ -144,6 +145,7 @@ export default function GroupDetailPage() {
       <SettingsGroupRosterManager
         title={`Thành viên nhóm "${group.name}"`}
         roster={group.members}
+        roles={roles}
         loading={false}
         cloudOnline={cloudOnline}
         onSave={handleSaveMembers}

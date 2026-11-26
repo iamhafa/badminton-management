@@ -1,25 +1,56 @@
 import { Badge } from '@/components/ui/badge';
-import type { Gender, MemberRole } from '@/types/player.type';
+import { ROLE_COLORS, type RoleColor, type RoleIcon } from '@/types/role.type';
+import type { Gender } from '@/types/player.type';
 import { cn } from 'cn';
-import { Crown, Shield } from 'lucide-react';
+import { Award, Crown, Feather, Shield, Star, Users, Wallet, Wrench, type LucideIcon } from 'lucide-react';
 
-export const ROLE_LABELS: Record<MemberRole, string> = {
-  LEADER: 'Trưởng nhóm',
-  VICE_LEADER: 'Phó nhóm',
+export const ROLE_ICON_MAP: Record<RoleIcon, LucideIcon> = {
+  crown: Crown,
+  shield: Shield,
+  wallet: Wallet,
+  star: Star,
+  award: Award,
+  feather: Feather,
+  wrench: Wrench,
+  users: Users,
 };
 
-export default function RoleBadge({ role, className }: { role?: MemberRole | null; className?: string }) {
-  if (!role) return null;
-  const isLeader: boolean = role === 'LEADER';
-  const Icon = isLeader ? Crown : Shield;
+export interface RoleBadgeProps {
+  name?: string | null;
+  color?: RoleColor | string | null;
+  icon?: RoleIcon | string | null;
+  role?: string | null;
+  className?: string;
+}
+
+export default function RoleBadge({ name, color, icon, role, className }: RoleBadgeProps) {
+  const displayText =
+    name?.trim() || (role === 'LEADER' ? 'Trưởng nhóm' : role === 'VICE_LEADER' ? 'Phó nhóm' : role?.trim()) || '';
+
+  if (!displayText) return null;
+
+  let resolvedColor: RoleColor = 'slate';
+  if (color && Object.hasOwn(ROLE_COLORS, color)) {
+    resolvedColor = color as RoleColor;
+  } else if (displayText === 'Trưởng nhóm') {
+    resolvedColor = 'amber';
+  } else if (displayText === 'Phó nhóm') {
+    resolvedColor = 'violet';
+  }
+
+  const colorMeta = ROLE_COLORS[resolvedColor] || ROLE_COLORS.slate;
+  let Icon: LucideIcon | null = null;
+  if (icon && Object.hasOwn(ROLE_ICON_MAP, icon)) {
+    Icon = ROLE_ICON_MAP[icon as RoleIcon];
+  } else if (icon === undefined) {
+    if (displayText === 'Trưởng nhóm') Icon = Crown;
+    else if (displayText === 'Phó nhóm') Icon = Shield;
+  }
 
   return (
-    <Badge
-      title={ROLE_LABELS[role]}
-      className={cn('border-transparent', isLeader ? 'bg-amber-100 text-amber-800' : 'bg-violet-100 text-violet-700', className)}
-    >
-      <Icon />
-      {isLeader ? 'Trưởng' : 'Phó'}
+    <Badge title={displayText} className={cn('border-transparent', colorMeta.badgeClass, className)}>
+      {Icon ? <Icon /> : <span className={cn('size-1.5 rounded-full shrink-0', colorMeta.dotClass)} />}
+      {displayText}
     </Badge>
   );
 }

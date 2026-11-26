@@ -83,6 +83,8 @@ export function calculateBill(
       type: player.type,
       guest_source: player.guest_source,
       role: player.role,
+      role_color: player.role_color,
+      role_icon: player.role_icon,
       drinks_water: player.drinks_water,
       court_and_shuttle_share: courtAndShuttleShare,
       water_share: waterShare,

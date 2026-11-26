@@ -3,6 +3,7 @@
 import type { TCourt } from '@/types/court.type';
 import type { TGroup } from '@/types/group.type';
 import type { Gender, GuestSource, TParticipant } from '@/types/player.type';
+import type { TRole } from '@/types/role.type';
 import type { TSessionDraft, TSessionInput } from '@/types/session.type';
 import type { TShuttlecock } from '@/types/shuttlecock.type';
 import { todayIso } from '@/utils/date';
@@ -39,8 +40,9 @@ function pickDefaultCourtId(group: TGroup, courts: TCourt[]): string | null {
  * Khi đổi nhóm: xóa lựa chọn người chơi, điền lại mức trần nữ, sân mặc định và loại cầu mặc định của nhóm.
  * Khi chưa chọn nhóm: không tự điền sân/cầu/thành viên.
  */
-export function useCalculator(group: TGroup | undefined, courts: TCourt[], shuttlecocks: TShuttlecock[]) {
+export function useCalculator(group: TGroup | undefined, courts: TCourt[], shuttlecocks: TShuttlecock[], roles: TRole[] = []) {
   const roster = useMemo(() => group?.members ?? [], [group]);
+  const rolesById = useMemo(() => new Map(roles.map((r) => [r.id, r])), [roles]);
 
   const [input, setInput] = useState<TSessionInput>({ ...DEFAULT_INPUT, iso_date: '' });
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -167,6 +169,8 @@ export function useCalculator(group: TGroup | undefined, courts: TCourt[], shutt
       type: 'GUEST',
       guest_source: 'FRIEND',
       role: null,
+      role_color: null,
+      role_icon: null,
       drinks_water: true,
     };
     setGuests((prev) => [...prev, newGuest]);
@@ -197,24 +201,31 @@ export function useCalculator(group: TGroup | undefined, courts: TCourt[], shutt
 
     const fromRoster: TParticipant[] = roster
       .filter((m) => selectedSet.has(m.id))
-      .map((m) => ({
-        id: m.id,
-        name: m.name,
-        gender: m.gender,
-        type: 'REGULAR',
-        guest_source: null,
-        role: m.role,
-        drinks_water: !noWaterSet.has(m.id),
-      }));
+      .map((m) => {
+        const memberRole = m.role_id ? rolesById.get(m.role_id) : undefined;
+        return {
+          id: m.id,
+          name: m.name,
+          gender: m.gender,
+          type: 'REGULAR',
+          guest_source: null,
+          role: memberRole?.name ?? null,
+          role_color: memberRole?.color ?? null,
+          role_icon: memberRole?.icon ?? null,
+          drinks_water: !noWaterSet.has(m.id),
+        };
+      });
 
     const guestList = guests.map((g) => ({ ...g, drinks_water: !noWaterSet.has(g.id) }));
 
     return [...fromRoster, ...guestList];
-  }, [roster, selectedIds, guests, noWaterIds]);
+  }, [roster, rolesById, selectedIds, guests, noWaterIds]);
 
   // Người mua nước: giữ lựa chọn nếu người đó còn trong danh sách, ngược lại mặc định là Trưởng nhóm
-  // hoặc người chơi đầu tiên. Tính ngay khi render nên không cần effect.
-  const defaultPayerId = (participants.find((p) => p.role === 'LEADER') ?? participants[0])?.id ?? null;
+  // (hoặc người giữ vai trò đầu tiên) hoặc người chơi đầu tiên. Tính ngay khi render nên không cần effect.
+  const defaultPayerId =
+    (participants.find((p) => p.role === 'Trưởng nhóm') ?? participants.find((p) => p.role !== null) ?? participants[0])?.id ??
+    null;
   const waterPayerId = !waterEnabled
     ? null
     : participants.some((p) => p.id === input.water_payer_id)

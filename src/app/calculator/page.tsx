@@ -4,6 +4,7 @@ import LoadingState from '@/components/common/LoadingState';
 import { toast } from '@/components/ui/toast';
 import { useQueryCourts } from '@/hooks/use-query-court';
 import { useQueryGroups } from '@/hooks/use-query-group';
+import { useQueryRoles } from '@/hooks/use-query-role';
 import { useMutateSaveSession } from '@/hooks/use-query-session';
 import { useQueryShuttlecocks } from '@/hooks/use-query-shuttlecock';
 import { confirm } from '@/stores/confirm.store';
@@ -27,8 +28,9 @@ export default function CalculatorPage() {
   const { data: groups, isPending: loadingGroups } = useQueryGroups();
   const { data: courts, isPending: loadingCourts } = useQueryCourts();
   const { data: shuttlecocks, isPending: loadingShuttlecocks } = useQueryShuttlecocks();
+  const { data: roles, isPending: loadingRoles } = useQueryRoles();
   const { mutateAsync: saveSession } = useMutateSaveSession();
-  const loading: boolean = loadingGroups || loadingCourts || loadingShuttlecocks;
+  const loading: boolean = loadingGroups || loadingCourts || loadingShuttlecocks || loadingRoles;
 
   const [selectedGroupId, setSelectedGroupId] = useState<string>('');
 
@@ -59,7 +61,7 @@ export default function CalculatorPage() {
     reset,
     waterEnabled,
     setWaterEnabled,
-  } = useCalculator(selectedGroup, courts, shuttlecocks);
+  } = useCalculator(selectedGroup, courts, shuttlecocks, roles);
 
   async function handleGroupChange(groupId: string): Promise<void> {
     if (groupId === selectedGroupId) return;
@@ -124,6 +126,7 @@ export default function CalculatorPage() {
         <CalculatorParticipantSelector
           groupId={input.group_id}
           roster={roster}
+          roles={roles}
           rosterLoading={loading}
           selectedIds={selectedIds}
           noWaterIds={noWaterIds}

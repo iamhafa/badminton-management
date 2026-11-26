@@ -4,6 +4,7 @@ import RoleBadge, { GenderTag } from '@/components/common/RoleBadge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import type { Gender, TMember, TParticipant } from '@/types/player.type';
+import type { TRole } from '@/types/role.type';
 import { cn } from 'cn';
 import { Edit3, GlassWater, Mars, Megaphone, UserPlus, Users, Venus, X } from 'lucide-react';
 import { useMemo } from 'react';
@@ -16,6 +17,7 @@ const NO_IDS: string[] = [];
 interface CalculatorParticipantSelectorProps {
   groupId?: string | null;
   roster: TMember[];
+  roles: TRole[];
   rosterLoading: boolean;
   selectedIds: string[];
   noWaterIds?: string[];
@@ -37,6 +39,7 @@ interface CalculatorParticipantSelectorProps {
 export default function CalculatorParticipantSelector({
   groupId,
   roster,
+  roles,
   rosterLoading,
   selectedIds,
   noWaterIds = NO_IDS,
@@ -55,6 +58,7 @@ export default function CalculatorParticipantSelector({
   onNavigateRoster,
 }: CalculatorParticipantSelectorProps) {
   const selected = useMemo(() => new Set(selectedIds), [selectedIds]);
+  const rolesById = useMemo(() => new Map(roles.map((r) => [r.id, r])), [roles]);
 
   return (
     <div className="rounded-2xl bg-white p-3.5 sm:p-6 shadow-sm border border-gray-100 flex flex-col gap-4 sm:gap-5">
@@ -135,6 +139,7 @@ export default function CalculatorParticipantSelector({
               const checked = selected.has(member.id);
               const isMale = member.gender === 'MALE';
               const drinksWater = !noWaterIds.includes(member.id);
+              const memberRole = member.role_id ? rolesById.get(member.role_id) : undefined;
               return (
                 <label
                   key={member.id}
@@ -163,7 +168,7 @@ export default function CalculatorParticipantSelector({
                     <span className={cn('truncate text-sm font-semibold', checked ? 'text-gray-900' : 'text-gray-600')}>
                       {member.name}
                     </span>
-                    <RoleBadge role={member.role} />
+                    <RoleBadge name={memberRole?.name} color={memberRole?.color} icon={memberRole?.icon} />
                   </div>
 
                   <div className="flex items-center gap-1.5 shrink-0">

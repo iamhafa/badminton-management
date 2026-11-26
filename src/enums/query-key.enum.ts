@@ -6,6 +6,7 @@
 export enum EQueryKey {
   COURTS = 'courts',
   GROUPS = 'groups',
+  ROLES = 'roles',
   SESSIONS = 'sessions',
   SHUTTLECOCKS = 'shuttlecocks',
   /** `[SESSIONS, SESSIONS_UNSETTLED]`: các buổi chơi chưa thu đủ. */

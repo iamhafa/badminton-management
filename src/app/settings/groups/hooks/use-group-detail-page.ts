@@ -3,6 +3,7 @@
 import { toast } from '@/components/ui/toast';
 import { useQueryCourts } from '@/hooks/use-query-court';
 import { useMutateDeleteGroup, useMutateSaveGroup, useQueryGroups } from '@/hooks/use-query-group';
+import { useQueryRoles } from '@/hooks/use-query-role';
 import { useQuerySessions } from '@/hooks/use-query-session';
 import { confirm } from '@/stores/confirm.store';
 import { ConnectionState, useConnectionStore } from '@/stores/connection.store';
@@ -23,11 +24,12 @@ export function useGroupDetailPage() {
   const cloudOnline: boolean = useConnectionStore((state: ConnectionState) => state.cloudStatus === 'online');
   const { data: groups, isPending: groupsPending } = useQueryGroups();
   const { data: courts, isPending: courtsPending } = useQueryCourts();
+  const { data: roles, isPending: rolesPending } = useQueryRoles();
   const { data: sessions, isPending: sessionsPending } = useQuerySessions();
   const { mutateAsync: saveGroup, isPending: saveGroupPending } = useMutateSaveGroup();
   const { mutateAsync: deleteGroup } = useMutateDeleteGroup();
 
-  const loading: boolean = groupsPending || courtsPending || sessionsPending || saveGroupPending;
+  const loading: boolean = groupsPending || courtsPending || rolesPending || sessionsPending || saveGroupPending;
   const group = useMemo(() => groups.find((g) => g.id === groupId), [groups, groupId]);
 
   const [isEditing, setIsEditing] = useState<boolean>(() => searchParams.get('edit') === '1');
@@ -93,6 +95,7 @@ export function useGroupDetailPage() {
   return {
     group,
     courts,
+    roles,
     sessions,
     cloudOnline,
     disabled,

@@ -482,14 +482,11 @@ export default function CalculatorSessionCostForm({
                     <NativeSelectOption value="">Chưa có người chơi nào được chọn</NativeSelectOption>
                   ) : (
                     participants.map((participant: TParticipant) => {
-                      const roleTag =
-                        participant.role === 'LEADER'
-                          ? ' (Trưởng nhóm)'
-                          : participant.role === 'VICE_LEADER'
-                            ? ' (Phó nhóm)'
-                            : participant.type === 'GUEST'
-                              ? ' (Vãng lai)'
-                              : '';
+                      const roleTag = participant.role
+                        ? ` (${participant.role})`
+                        : participant.type === 'GUEST'
+                          ? ' (Vãng lai)'
+                          : '';
                       return (
                         <NativeSelectOption key={participant.id} value={participant.id}>
                           {participant.name}

@@ -15,7 +15,7 @@ export class GroupApi extends SupabaseClientApi {
       });
     if (error) throw error;
 
-    // `gender` / `role` của thành viên đã được database kiểm tra bằng `check`, chỉ thu hẹp kiểu.
+    // `gender` của thành viên đã được database kiểm tra bằng `check`, chỉ thu hẹp kiểu.
     return data as TGroup[];
   }
 

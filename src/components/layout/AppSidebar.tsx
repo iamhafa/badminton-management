@@ -1,7 +1,6 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
-import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible';
 import {
   Sidebar,
   SidebarContent,
@@ -13,32 +12,29 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarMenuSub,
-  SidebarMenuSubButton,
-  SidebarMenuSubItem,
   SidebarRail,
   SidebarSeparator,
   useSidebar,
 } from '@/components/ui/sidebar';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useConnectionStore, type CloudStatus, type ConnectionState } from '@/stores/connection.store';
-import { cn } from 'cn';
 import {
   Calculator,
   ChartColumn,
-  ChevronRight,
   CloudOff,
+  Feather,
   History,
   LoaderCircle,
+  MapPin,
   PanelLeftClose,
   PanelLeftOpen,
   RefreshCw,
-  SlidersHorizontal,
+  ShieldCheck,
+  UsersRound,
 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
 
 /**
  * Sidebar Menu Desktop (≥ 768px) xây dựng trên chuẩn shadcn Sidebar primitives.
@@ -47,12 +43,9 @@ import { useState } from 'react';
  */
 export default function AppSidebar() {
   const pathname: string = usePathname();
-  const { isMobile, setOpenMobile, toggleSidebar, state, setOpen } = useSidebar();
+  const { isMobile, setOpenMobile, toggleSidebar } = useSidebar();
   const cloudStatus: CloudStatus = useConnectionStore((state: ConnectionState) => state.cloudStatus);
   const retryConnection: VoidFunction = useConnectionStore((state: ConnectionState) => state.retryConnection);
-
-  const isSettingsActive = pathname.startsWith('/settings');
-  const [isSettingsOpen, setIsSettingsOpen] = useState(true);
 
   const closeMobile = () => {
     if (isMobile) setOpenMobile(false);
@@ -135,9 +128,9 @@ export default function AppSidebar() {
 
       {/* Content: Main Menu & Settings */}
       <SidebarContent>
-        {/* Nhóm Quản lý */}
+        {/* Nhóm Hoạt động */}
         <SidebarGroup>
-          <SidebarGroupLabel>Quản lý</SidebarGroupLabel>
+          <SidebarGroupLabel>Hoạt động</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               <SidebarMenuItem>
@@ -184,76 +177,62 @@ export default function AppSidebar() {
 
         <SidebarSeparator />
 
-        {/* Nhóm Cài đặt dạng Collapsible theo thiết kế */}
+        {/* Nhóm Cài đặt: tách riêng từng mục kèm icon */}
         <SidebarGroup>
-          <SidebarGroupLabel>Hệ thống</SidebarGroupLabel>
+          <SidebarGroupLabel>Cài đặt</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              <Collapsible open={isSettingsOpen} onOpenChange={setIsSettingsOpen} className="group/collapsible">
-                <SidebarMenuItem>
-                  <SidebarMenuButton
-                    tooltip="Cài đặt"
-                    isActive={isSettingsActive}
-                    onClick={() => {
-                      if (state === 'collapsed') {
-                        setOpen(true);
-                        setIsSettingsOpen(true);
-                      } else {
-                        setIsSettingsOpen((prev) => !prev);
-                      }
-                    }}
-                    className="justify-between data-active:bg-emerald-50 data-active:text-[#0a6c44] data-active:font-semibold cursor-pointer"
-                  >
-                    <div className="flex items-center gap-2">
-                      <SlidersHorizontal className="size-4" />
-                      <span>Cài đặt</span>
-                    </div>
-                    <ChevronRight
-                      className={cn(
-                        'size-4 text-gray-400 transition-transform duration-200 group-data-[collapsible=icon]:hidden',
-                        isSettingsOpen && 'rotate-90 text-gray-700',
-                      )}
-                    />
-                  </SidebarMenuButton>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  render={<Link href="/settings/groups" />}
+                  isActive={pathname.startsWith('/settings/groups')}
+                  onClick={closeMobile}
+                  tooltip="Nhóm chơi"
+                  className="data-active:bg-emerald-50 data-active:text-[#0a6c44] data-active:font-semibold"
+                >
+                  <UsersRound />
+                  <span>Nhóm chơi</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
 
-                  <CollapsibleContent>
-                    <SidebarMenuSub>
-                      <SidebarMenuSubItem>
-                        <SidebarMenuSubButton
-                          render={<Link href="/settings/groups" />}
-                          isActive={pathname.startsWith('/settings/groups')}
-                          onClick={closeMobile}
-                          className="data-active:bg-emerald-50 data-active:text-[#0a6c44] data-active:font-semibold text-gray-600 hover:text-gray-900"
-                        >
-                          <span>Nhóm chơi</span>
-                        </SidebarMenuSubButton>
-                      </SidebarMenuSubItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  render={<Link href="/settings/roles" />}
+                  isActive={pathname.startsWith('/settings/roles')}
+                  onClick={closeMobile}
+                  tooltip="Vai trò"
+                  className="data-active:bg-emerald-50 data-active:text-[#0a6c44] data-active:font-semibold"
+                >
+                  <ShieldCheck />
+                  <span>Vai trò</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
 
-                      <SidebarMenuSubItem>
-                        <SidebarMenuSubButton
-                          render={<Link href="/settings/courts" />}
-                          isActive={pathname.startsWith('/settings/courts')}
-                          onClick={closeMobile}
-                          className="data-active:bg-emerald-50 data-active:text-[#0a6c44] data-active:font-semibold text-gray-600 hover:text-gray-900"
-                        >
-                          <span>Sân cầu lông</span>
-                        </SidebarMenuSubButton>
-                      </SidebarMenuSubItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  render={<Link href="/settings/courts" />}
+                  isActive={pathname.startsWith('/settings/courts')}
+                  onClick={closeMobile}
+                  tooltip="Sân cầu lông"
+                  className="data-active:bg-emerald-50 data-active:text-[#0a6c44] data-active:font-semibold"
+                >
+                  <MapPin />
+                  <span>Sân cầu lông</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
 
-                      <SidebarMenuSubItem>
-                        <SidebarMenuSubButton
-                          render={<Link href="/settings/shuttlecocks" />}
-                          isActive={pathname.startsWith('/settings/shuttlecocks')}
-                          onClick={closeMobile}
-                          className="data-active:bg-emerald-50 data-active:text-[#0a6c44] data-active:font-semibold text-gray-600 hover:text-gray-900"
-                        >
-                          <span>Quả cầu</span>
-                        </SidebarMenuSubButton>
-                      </SidebarMenuSubItem>
-                    </SidebarMenuSub>
-                  </CollapsibleContent>
-                </SidebarMenuItem>
-              </Collapsible>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  render={<Link href="/settings/shuttlecocks" />}
+                  isActive={pathname.startsWith('/settings/shuttlecocks')}
+                  onClick={closeMobile}
+                  tooltip="Quả cầu"
+                  className="data-active:bg-emerald-50 data-active:text-[#0a6c44] data-active:font-semibold"
+                >
+                  <Feather />
+                  <span>Quả cầu</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>

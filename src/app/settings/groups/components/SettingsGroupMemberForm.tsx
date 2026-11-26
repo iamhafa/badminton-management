@@ -1,16 +1,16 @@
 'use client';
 
-import { ROLE_LABELS } from '@/components/common/RoleBadge';
 import { FieldError } from '@/components/form/FieldError';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import type { TRole } from '@/types/role.type';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Check, Plus, X } from 'lucide-react';
 import { useForm, type UseFormRegister } from 'react-hook-form';
 import { memberFormSchema, type MemberDraft } from '../schemas/member.schema';
 
-const EMPTY_MEMBER: MemberDraft = { name: '', gender: 'MALE', role: '' };
+const EMPTY_MEMBER: MemberDraft = { name: '', gender: 'MALE', role_id: '' };
 
 /** Trả về thông báo lỗi (VD: trùng tên, lưu thất bại) để hiện dưới ô tên, hoặc null nếu thành công. */
 export type SettingsGroupMemberSubmit = (values: MemberDraft) => Promise<string | null>;
@@ -69,11 +69,13 @@ export function SettingsGroupMemberAddForm({ disabled, onSubmit }: { disabled: b
 /** Form sửa trực tiếp trên một dòng của danh sách (tên, giới tính, vai trò). Enter để lưu, Escape để hủy. */
 export function SettingsGroupMemberEditForm({
   initial,
+  roles,
   disabled,
   onSubmit,
   onCancel,
 }: {
   initial: MemberDraft;
+  roles: TRole[];
   disabled: boolean;
   onSubmit: SettingsGroupMemberSubmit;
   onCancel: () => void;
@@ -102,10 +104,13 @@ export function SettingsGroupMemberEditForm({
       />
       <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
         <GenderSelect register={register} />
-        <NativeSelect {...register('role')} aria-label="Vai trò" className="flex-1 sm:flex-none">
+        <NativeSelect {...register('role_id')} aria-label="Vai trò" className="flex-1 sm:flex-none">
           <NativeSelectOption value="">Thành viên</NativeSelectOption>
-          <NativeSelectOption value="LEADER">{ROLE_LABELS.LEADER}</NativeSelectOption>
-          <NativeSelectOption value="VICE_LEADER">{ROLE_LABELS.VICE_LEADER}</NativeSelectOption>
+          {roles.map((r) => (
+            <NativeSelectOption key={r.id} value={r.id}>
+              {r.name}
+            </NativeSelectOption>
+          ))}
         </NativeSelect>
         <div className="flex items-center gap-1 shrink-0 ml-auto sm:ml-0">
           <Button

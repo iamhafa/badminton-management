@@ -177,7 +177,7 @@ export default function CalculatorBillSummaryCard({
                   <li key={p.player_id} className="flex items-center justify-between py-2 text-sm">
                     <div className="flex items-center gap-1.5 min-w-0 pr-2">
                       <span className="font-semibold text-gray-900 truncate">{p.name}</span>
-                      <RoleBadge role={p.role} />
+                      <RoleBadge name={p.role} color={p.role_color} icon={p.role_icon} />
                       <span
                         className={cn(
                           'shrink-0 rounded px-1.5 py-0.2 text-[10px] font-bold',

@@ -285,7 +285,13 @@ function PlayerColumn({ gender, players, bill, paymentDisabled, onSetPayment }: 
                   <span className={cn('truncate font-medium', isPaid ? 'font-normal text-gray-400' : 'text-gray-900')}>
                     {p.name}
                   </span>
-                  <RoleBadge role={p.role} className={isPaid ? 'opacity-60' : undefined} />
+                  <RoleBadge
+                    name={p.role}
+                    color={p.role_color}
+                    icon={p.role_icon ?? undefined}
+                    role={p.role}
+                    className={isPaid ? 'opacity-60' : undefined}
+                  />
                   {p.type === 'GUEST' && (
                     <span
                       className={cn(

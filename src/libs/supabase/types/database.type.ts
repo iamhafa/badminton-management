@@ -75,7 +75,7 @@ export type Database = {
           id: string;
           name: string;
           position: number;
-          role: string | null;
+          role_id: string | null;
           updated_at: string;
         };
         Insert: {
@@ -85,7 +85,7 @@ export type Database = {
           id?: string;
           name: string;
           position?: number;
-          role?: string | null;
+          role_id?: string | null;
           updated_at?: string;
         };
         Update: {
@@ -95,7 +95,7 @@ export type Database = {
           id?: string;
           name?: string;
           position?: number;
-          role?: string | null;
+          role_id?: string | null;
           updated_at?: string;
         };
         Relationships: [
@@ -106,7 +106,50 @@ export type Database = {
             referencedRelation: 'groups';
             referencedColumns: ['id'];
           },
+          {
+            foreignKeyName: 'members_role_id_fkey';
+            columns: ['role_id'];
+            isOneToOne: false;
+            referencedRelation: 'roles';
+            referencedColumns: ['id'];
+          },
         ];
+      };
+      roles: {
+        Row: {
+          color: string;
+          created_at: string;
+          description: string | null;
+          icon: string | null;
+          id: string;
+          name: string;
+          permissions: string[];
+          position: number;
+          updated_at: string;
+        };
+        Insert: {
+          color?: string;
+          created_at?: string;
+          description?: string | null;
+          icon?: string | null;
+          id?: string;
+          name: string;
+          permissions?: string[];
+          position?: number;
+          updated_at?: string;
+        };
+        Update: {
+          color?: string;
+          created_at?: string;
+          description?: string | null;
+          icon?: string | null;
+          id?: string;
+          name?: string;
+          permissions?: string[];
+          position?: number;
+          updated_at?: string;
+        };
+        Relationships: [];
       };
       session_players: {
         Row: {
@@ -123,6 +166,8 @@ export type Database = {
           position: number;
           raw_net_payable: number;
           role: string | null;
+          role_color: string | null;
+          role_icon: string | null;
           rounded_payable: number;
           session_id: string;
           type: string;
@@ -144,6 +189,8 @@ export type Database = {
           position?: number;
           raw_net_payable?: number;
           role?: string | null;
+          role_color?: string | null;
+          role_icon?: string | null;
           rounded_payable?: number;
           session_id: string;
           type?: string;
@@ -165,6 +212,8 @@ export type Database = {
           position?: number;
           raw_net_payable?: number;
           role?: string | null;
+          role_color?: string | null;
+          role_icon?: string | null;
           rounded_payable?: number;
           session_id?: string;
           type?: string;

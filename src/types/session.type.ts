@@ -1,5 +1,6 @@
 import type { Tables } from '@/libs/supabase/types/database.type';
-import type { Gender, GuestSource, MemberRole, MemberType } from '@/types/player.type';
+import type { Gender, GuestSource, MemberType } from '@/types/player.type';
+import type { RoleColor, RoleIcon } from '@/types/role.type';
 
 // Hình thức chuyển tiền: Chuyển khoản / Tiền mặt
 export type TPaymentMethod = 'TRANSFER' | 'CASH';
@@ -8,11 +9,15 @@ export type TPaymentMethod = 'TRANSFER' | 'CASH';
  * 1 người trong 1 buổi chơi: 1 dòng bảng `session_players` (số tiền đã chốt + trạng thái chuyển tiền).
  * Các cột enum được thu hẹp kiểu theo ràng buộc `check` trong database.
  */
-export type TSessionPlayer = Omit<Tables<'session_players'>, 'gender' | 'type' | 'guest_source' | 'role' | 'paid_method'> & {
+export type TSessionPlayer = Omit<
+  Tables<'session_players'>,
+  'gender' | 'type' | 'guest_source' | 'role_color' | 'role_icon' | 'paid_method'
+> & {
   gender: Gender;
   type: MemberType;
   guest_source: GuestSource | null;
-  role: MemberRole | null;
+  role_color: RoleColor | null;
+  role_icon: RoleIcon | null;
   paid_method: TPaymentMethod | null; // null = chưa chuyển
 };
 
