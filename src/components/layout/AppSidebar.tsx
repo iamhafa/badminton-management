@@ -65,12 +65,9 @@ export default function AppSidebar() {
         {/* Khi mở rộng (Expanded - giống ảnh 1): Logo + Brand bên trái, Nút toggle bên phải với tooltip "Đóng thanh bên" */}
         <div className="flex items-center justify-between gap-2 px-1 py-0.5 group-data-[collapsible=icon]:hidden">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div
-              className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#f6c343] p-1 shadow-xs"
-              title="CLB Cầu Lông"
-            >
+            <div className="flex size-8 shrink-0 items-center justify-center" title="CLB Cầu Lông">
               <Image
-                src="/badminton-icon.png"
+                src="/favicon/android-chrome-192x192.png"
                 alt="CLB Cầu Lông"
                 width={32}
                 height={32}
@@ -111,9 +108,9 @@ export default function AppSidebar() {
               className="group/toggle relative flex size-10 items-center justify-center rounded-full hover:bg-[#e9eef6] active:scale-90 transition-all duration-200 ease-out cursor-pointer"
             >
               {/* Bình thường (ảnh 2): hiển thị logo tròn */}
-              <div className="flex size-7.5 items-center justify-center rounded-full bg-[#f6c343] p-1 shadow-xs transition-all duration-200 ease-out group-hover/toggle:scale-75 group-hover/toggle:opacity-0">
+              <div className="flex size-7.5 items-center justify-center transition-all duration-200 ease-out group-hover/toggle:scale-75 group-hover/toggle:opacity-0">
                 <Image
-                  src="/badminton-icon.png"
+                  src="/favicon/android-chrome-192x192.png"
                   alt="CLB Cầu Lông"
                   width={30}
                   height={30}

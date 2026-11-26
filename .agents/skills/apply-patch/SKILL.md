@@ -16,10 +16,11 @@ Before leaving work, open your project terminal (preferably **Git Bash**) and ru
 ### Recommended: Git Bash (One-liner)
 
 ```bash
-git add -N . && git diff HEAD | gzip -c | base64 -w 0 | clip
+git add -N . && git diff --binary HEAD | gzip -c | base64 -w 0 | clip
 ```
 
 - `git add -N .`: Tracks newly created files so they are included in the diff.
+- `--binary`: Crucial! Ensures images and binary assets (PNG, ICO, etc.) are included in the patch.
 - `gzip -c`: Compresses the diff (reducing 2,000+ lines of code into a compact ~10KB string).
 - `base64 -w 0`: Converts binary into pure alphanumeric characters without line wrapping (`-w 0` disables the 76-column wrap on GNU/Git Bash).
 - `clip`: Automatically copies the output directly into your Windows clipboard.
@@ -30,7 +31,7 @@ git add -N . && git diff HEAD | gzip -c | base64 -w 0 | clip
 
 ```powershell
 git add -N .
-$diff = [System.Text.Encoding]::UTF8.GetBytes((git diff HEAD))
+$diff = [System.Text.Encoding]::UTF8.GetBytes((git diff --binary HEAD))
 $ms = [System.IO.MemoryStream]::new()
 $gz = [System.IO.Compression.GZipStream]::new($ms, [System.IO.Compression.CompressionMode]::Compress)
 $gz.Write($diff, 0, $diff.Length); $gz.Close()

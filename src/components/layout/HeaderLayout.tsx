@@ -33,9 +33,9 @@ export default function HeaderLayout(props: HeaderProps) {
         {/* Left: Sidebar trigger & Brand */}
         <div className="flex items-center gap-2 min-w-0">
           <SidebarTrigger className="text-white hover:bg-[#075334] hover:text-white -ml-1 size-8.5 rounded-lg cursor-pointer" />
-          <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#f6c343] p-1 shadow-sm">
+          <div className="flex size-8 shrink-0 items-center justify-center">
             <Image
-              src="/badminton-icon.png"
+              src="/favicon/favicon.ico"
               alt="CLB Cầu Lông"
               width={40}
               height={40}

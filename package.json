@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "supabase:start": "supabase start",
     "build": "next build",
     "start": "next start",
     "lint": "oxlint",
