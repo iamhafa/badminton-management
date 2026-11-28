@@ -20,22 +20,15 @@ export default function HeaderLayout(props: HeaderProps) {
   const onRetryConnection: VoidFunction = props.onRetryConnection ?? storeRetry;
 
   return (
-    <header className="sticky top-0 z-20 w-full bg-[#0a6c44] shadow-md border-b border-[#085a38] md:hidden">
-      {/* Subtle diagonal pinstripe overlay */}
-      <div
-        className="pointer-events-none absolute inset-0 opacity-[0.08]"
-        style={{
-          backgroundImage: 'repeating-linear-gradient(45deg, #000, #000 6px, transparent 6px, transparent 12px)',
-        }}
-      />
-
+    // Chỉ hiện trên điện thoại (desktop dùng AppSidebar); nền trắng, viền dưới cùng kiểu với sidebar.
+    <header className="sticky top-0 z-20 w-full border-b border-sidebar-border bg-white shadow-xs md:hidden">
       <div className="relative mx-auto flex max-w-6xl items-center justify-between px-3 py-2 sm:px-4 sm:py-2.5">
         {/* Left: Sidebar trigger & Brand */}
         <div className="flex items-center gap-2 min-w-0">
-          <SidebarTrigger className="text-white hover:bg-[#075334] hover:text-white -ml-1 size-8.5 rounded-lg cursor-pointer" />
-          <div className="flex size-8 shrink-0 items-center justify-center">
+          <SidebarTrigger className="-ml-1 size-8.5 cursor-pointer rounded-lg text-gray-600 hover:bg-[#e9eef6] hover:text-gray-900" />
+          <div className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-linear-to-br from-amber-50 to-emerald-50 p-0.5 ring-1 ring-amber-200/70">
             <Image
-              src="/favicon/favicon.ico"
+              src="/favicon/android-chrome-192x192.png"
               alt="CLB Cầu Lông"
               width={40}
               height={40}
@@ -44,8 +37,8 @@ export default function HeaderLayout(props: HeaderProps) {
             />
           </div>
           <div className="flex flex-col min-w-0">
-            <span className="text-sm font-bold text-white tracking-tight truncate">CLB Cầu Lông</span>
-            <span className="text-[10px] text-emerald-100/90 font-normal truncate">Chia tiền &amp; quản lý</span>
+            <span className="text-sm font-bold text-gray-900 tracking-tight truncate">CLB Cầu Lông</span>
+            <span className="text-[10px] text-gray-500 font-normal truncate">Chia tiền &amp; quản lý</span>
           </div>
         </div>
 
@@ -61,8 +54,8 @@ export default function HeaderLayout(props: HeaderProps) {
 function CloudIndicator({ status, onRetry }: { status: CloudStatus; onRetry: () => void }) {
   if (status === 'connecting') {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-[#075334] px-2 py-0.5 text-[10px] sm:text-[11px] text-emerald-200 border border-emerald-600/40">
-        <LoaderCircle className="size-3 animate-spin text-emerald-300" />
+      <span className="inline-flex items-center gap-1 rounded-full border border-gray-200 bg-gray-50 px-2 py-0.5 text-[10px] text-gray-600 sm:text-[11px]">
+        <LoaderCircle className="size-3 animate-spin text-gray-400" />
         <span className="hidden sm:inline">Đang kết nối...</span>
         <span className="sm:hidden">Kết nối...</span>
       </span>
@@ -70,8 +63,8 @@ function CloudIndicator({ status, onRetry }: { status: CloudStatus; onRetry: () 
   }
   if (status === 'online') {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#075334] px-2 sm:px-2.5 py-0.5 text-[10px] sm:text-[11px] text-emerald-100 border border-emerald-600/40 font-medium">
-        <Cloud className="size-3.5 text-emerald-400 shrink-0" />
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700 sm:px-2.5 sm:text-[11px]">
+        <Cloud className="size-3.5 shrink-0 text-emerald-600" />
         <span className="hidden sm:inline">Đã kết nối Cloud (Supabase)</span>
         <span className="sm:hidden">Online</span>
       </span>
@@ -81,7 +74,7 @@ function CloudIndicator({ status, onRetry }: { status: CloudStatus; onRetry: () 
     <button
       type="button"
       onClick={onRetry}
-      className="inline-flex items-center gap-1 rounded-full bg-red-950/80 px-2 py-0.5 text-[10px] sm:text-[11px] text-red-200 border border-red-500/50 hover:bg-red-900 transition-colors"
+      className="inline-flex items-center gap-1 rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-[10px] text-red-700 transition-colors hover:bg-red-100 sm:text-[11px]"
       title="Bấm để thử kết nối lại"
     >
       <CloudOff className="size-3" />

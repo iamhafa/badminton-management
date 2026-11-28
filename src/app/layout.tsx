@@ -34,9 +34,9 @@ export const metadata: Metadata = {
   manifest: '/favicon/site.webmanifest',
 };
 
-// Màu thanh địa chỉ / thanh trạng thái trên điện thoại, cùng màu header và `theme_color` của manifest.
+// Màu thanh địa chỉ / thanh trạng thái trên điện thoại: trắng, cùng màu header điện thoại và `theme_color` của manifest.
 export const viewport: Viewport = {
-  themeColor: '#0a6c44',
+  themeColor: '#ffffff',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

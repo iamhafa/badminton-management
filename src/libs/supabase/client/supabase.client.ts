@@ -16,8 +16,8 @@ export abstract class SupabaseClientApi {
   });
 
   protected static get database(): SupabaseClient<Database> {
-    if (!this.client) {
-      const env = this.envSchema.safeParse({
+    if (!SupabaseClientApi.client) {
+      const env = SupabaseClientApi.envSchema.safeParse({
         url: process.env.NEXT_PUBLIC_SUPABASE_URL,
         publishableKey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
       });
@@ -28,7 +28,7 @@ export abstract class SupabaseClientApi {
         );
       }
 
-      this.client = createClient<Database>(env.data.url, env.data.publishableKey, {
+      SupabaseClientApi.client = createClient<Database>(env.data.url, env.data.publishableKey, {
         auth: {
           persistSession: false,
           autoRefreshToken: false,
@@ -40,7 +40,7 @@ export abstract class SupabaseClientApi {
       });
     }
 
-    return this.client;
+    return SupabaseClientApi.client;
   }
 
   public static isNetworkError(error: unknown): boolean {

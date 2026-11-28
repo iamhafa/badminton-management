@@ -12,7 +12,6 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarRail,
   SidebarSeparator,
   useSidebar,
 } from '@/components/ui/sidebar';
@@ -39,7 +38,8 @@ import { usePathname } from 'next/navigation';
 /**
  * Sidebar Menu Desktop (≥ 768px) xây dựng trên chuẩn shadcn Sidebar primitives.
  * Hỗ trợ thu nhỏ dạng icon rail (collapsible="icon"), tooltip tự động,
- * phím tắt (Cmd+B / Ctrl+B), SidebarRail, và tự động đồng bộ cookie state.
+ * phím tắt (Cmd+B / Ctrl+B) và tự động đồng bộ cookie state.
+ * Không dùng SidebarRail: dải bấm vô hình ở mép sidebar khó nhận ra, đã có nút mở / đóng ở đầu sidebar.
  */
 export default function AppSidebar() {
   const pathname: string = usePathname();
@@ -58,7 +58,10 @@ export default function AppSidebar() {
         {/* Khi mở rộng (Expanded - giống ảnh 1): Logo + Brand bên trái, Nút toggle bên phải với tooltip "Đóng thanh bên" */}
         <div className="flex items-center justify-between gap-2 px-1 py-0.5 group-data-[collapsible=icon]:hidden">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="flex size-8 shrink-0 items-center justify-center" title="CLB Cầu Lông">
+            <div
+              className="flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-linear-to-br from-amber-50 to-emerald-50 ring-1 ring-amber-200/70 size-9 p-0.5"
+              title="CLB Cầu Lông"
+            >
               <Image
                 src="/favicon/android-chrome-192x192.png"
                 alt="CLB Cầu Lông"
@@ -101,7 +104,7 @@ export default function AppSidebar() {
               className="group/toggle relative flex size-10 items-center justify-center rounded-full hover:bg-[#e9eef6] active:scale-90 transition-all duration-200 ease-out cursor-pointer"
             >
               {/* Bình thường (ảnh 2): hiển thị logo tròn */}
-              <div className="flex size-7.5 items-center justify-center transition-all duration-200 ease-out group-hover/toggle:scale-75 group-hover/toggle:opacity-0">
+              <div className="flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-linear-to-br from-amber-50 to-emerald-50 ring-1 ring-amber-200/70 size-8 p-0.5 transition-all duration-200 ease-out group-hover/toggle:scale-75 group-hover/toggle:opacity-0">
                 <Image
                   src="/favicon/android-chrome-192x192.png"
                   alt="CLB Cầu Lông"
@@ -151,11 +154,11 @@ export default function AppSidebar() {
                   render={<Link href="/calculator" />}
                   isActive={pathname.startsWith('/calculator')}
                   onClick={closeMobile}
-                  tooltip="Tính tiền buổi chơi"
+                  tooltip="Tính tiền"
                   className="data-active:bg-emerald-50 data-active:text-[#0a6c44] data-active:font-semibold"
                 >
                   <Calculator />
-                  <span>Tính tiền buổi chơi</span>
+                  <span>Tính tiền</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
 
@@ -164,11 +167,11 @@ export default function AppSidebar() {
                   render={<Link href="/history" />}
                   isActive={pathname.startsWith('/history')}
                   onClick={closeMobile}
-                  tooltip="Lịch sử buổi chơi"
+                  tooltip="Lịch sử"
                   className="data-active:bg-emerald-50 data-active:text-[#0a6c44] data-active:font-semibold"
                 >
                   <History />
-                  <span>Lịch sử buổi chơi</span>
+                  <span>Lịch sử</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
             </SidebarMenu>
@@ -293,9 +296,6 @@ export default function AppSidebar() {
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>
-
-      {/* Rail cho phép click / kéo thả để thu phóng sidebar */}
-      <SidebarRail />
     </Sidebar>
   );
 }
