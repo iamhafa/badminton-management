@@ -7,10 +7,11 @@ import type { TGroup } from '@/types/group.type';
 import { MapPin, Pencil, Plus, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import SettingsCourtForm from './components/SettingsCourtForm';
-import { useCourtsPage } from './hooks/use-courts-page';
-import type { CourtDraft } from './schemas/court.schema';
+import { useCourtsPage } from './hook/use-courts-page';
+import type { CourtDraft } from './schema/court.schema';
 const NEW_COURT_DRAFT: CourtDraft = { name: '', address: '' };
-export default function CourtsManager() {
+
+export default function CourtsPage() {
   const {
     courts,
     cloudIsOnline,

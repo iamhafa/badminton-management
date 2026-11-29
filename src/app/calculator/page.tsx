@@ -2,13 +2,13 @@
 
 import LoadingState from '@/components/common/LoadingState';
 import { toast } from '@/components/ui/toast';
-import { useQueryCourts } from '@/hooks/use-query-court';
-import { useQueryGroups } from '@/hooks/use-query-group';
-import { useQueryRoles } from '@/hooks/use-query-role';
-import { useMutateSaveSession } from '@/hooks/use-query-session';
-import { useQueryShuttlecocks } from '@/hooks/use-query-shuttlecock';
-import { confirm } from '@/stores/confirm.store';
-import { ConnectionState, useConnectionStore } from '@/stores/connection.store';
+import { useQueryCourts } from '@/hook/use-query-court';
+import { useQueryGroups } from '@/hook/use-query-group';
+import { useQueryRoles } from '@/hook/use-query-role';
+import { useMutateSaveSession } from '@/hook/use-query-session';
+import { useQueryShuttlecocks } from '@/hook/use-query-shuttlecock';
+import { confirm } from '@/store/confirm.store';
+import { ConnectionState, useConnectionStore } from '@/store/connection.store';
 import type { TGroup } from '@/types/group.type';
 import type { TSessionDraft, TSessionInput } from '@/types/session.type';
 import { errorMessage } from '@/utils/error';
@@ -18,7 +18,7 @@ import { useIsClient } from 'usehooks-ts';
 import CalculatorBillSummaryCard from './components/CalculatorBillSummaryCard';
 import CalculatorParticipantSelector from './components/CalculatorParticipantSelector';
 import CalculatorSessionCostForm from './components/CalculatorSessionCostForm';
-import { useCalculator } from './hooks/use-calculator';
+import { useCalculator } from './hook/use-calculator';
 
 export default function CalculatorPage() {
   const router = useRouter();

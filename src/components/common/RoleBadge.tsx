@@ -2,6 +2,7 @@ import { Badge } from '@/components/ui/badge';
 import { ROLE_COLORS, type RoleColor, type RoleIcon } from '@/types/role.type';
 import type { Gender } from '@/types/player.type';
 import { cn } from 'cn';
+import { isUndefined } from 'lodash';
 import { Award, Crown, Feather, Shield, Star, Users, Wallet, Wrench, type LucideIcon } from 'lucide-react';
 
 export const ROLE_ICON_MAP: Record<RoleIcon, LucideIcon> = {
@@ -42,7 +43,7 @@ export default function RoleBadge({ name, color, icon, role, className }: RoleBa
   let Icon: LucideIcon | null = null;
   if (icon && Object.hasOwn(ROLE_ICON_MAP, icon)) {
     Icon = ROLE_ICON_MAP[icon as RoleIcon];
-  } else if (icon === undefined) {
+  } else if (isUndefined(icon)) {
     if (displayText === 'Trưởng nhóm') Icon = Crown;
     else if (displayText === 'Phó nhóm') Icon = Shield;
   }

@@ -15,6 +15,11 @@ export abstract class SupabaseClientApi {
     publishableKey: z.string().min(1),
   });
 
+  /** Cho phép `AuthProvider` quản lý đăng nhập / session mà vẫn giữ `database` ở phạm vi `protected`. */
+  public static get auth() {
+    return this.database.auth;
+  }
+
   protected static get database(): SupabaseClient<Database> {
     if (!SupabaseClientApi.client) {
       const env = SupabaseClientApi.envSchema.safeParse({
@@ -30,9 +35,9 @@ export abstract class SupabaseClientApi {
 
       SupabaseClientApi.client = createClient<Database>(env.data.url, env.data.publishableKey, {
         auth: {
-          persistSession: false,
-          autoRefreshToken: false,
-          detectSessionInUrl: false,
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: true,
         },
         db: {
           schema: 'public',

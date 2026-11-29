@@ -6,6 +6,7 @@ import { buildSessionTitle } from '@/utils/date';
 import { describePayable, formatVND } from '@/utils/format';
 import { countPlayers, sumRoundedPayable } from '@/utils/session';
 import { cn } from 'cn';
+import { isUndefined } from 'lodash';
 import { CalendarDays, Clock, LoaderCircle, MapPin, Save, UsersRound } from 'lucide-react';
 import { useBoolean } from 'usehooks-ts';
 
@@ -106,7 +107,7 @@ export default function CalculatorBillSummaryCard({
             <div className="flex flex-col items-center justify-center rounded-lg bg-[#16382c] px-1 sm:px-2 py-2 text-center border border-[#204a3c]">
               <span className="text-[9px] sm:text-[10px] text-gray-400 leading-tight">
                 Nước{' '}
-                {bill.water_drinkers_count !== undefined && bill.water_drinkers_count < totalCount
+                {!isUndefined(bill.water_drinkers_count) && bill.water_drinkers_count < totalCount
                   ? `(${bill.water_drinkers_count}u)`
                   : 'lọc'}
               </span>

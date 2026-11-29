@@ -1,17 +1,17 @@
 'use client';
 
-import { errorMessage } from '@/utils/error';
 import RoleBadge, { GenderTag } from '@/components/common/RoleBadge';
 import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { confirm } from '@/stores/confirm.store';
+import { confirm } from '@/store/confirm.store';
 import type { TMember, TMemberDraft } from '@/types/player.type';
 import type { TRole } from '@/types/role.type';
+import { errorMessage } from '@/utils/error';
 import { cn } from 'cn';
 import { LoaderCircle, Pencil, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useBoolean } from 'usehooks-ts';
-import type { MemberDraft } from '../schemas/member.schema';
+import type { MemberDraft } from '../schema/member.schema';
 import { SettingsGroupMemberAddForm, SettingsGroupMemberEditForm } from './SettingsGroupMemberForm';
 
 interface SettingsGroupRosterManagerProps {

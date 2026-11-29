@@ -7,8 +7,8 @@ import type { TRole } from '@/types/role.type';
 import { Plus } from 'lucide-react';
 import SettingsRoleCard from './components/SettingsRoleCard';
 import SettingsRoleForm from './components/SettingsRoleForm';
-import { useRolesPage } from './hooks/use-roles-page';
-import type { RoleFormValues } from './schemas/role.schema';
+import { useRolesPage } from './hook/use-roles-page';
+import type { RoleFormValues } from './schema/role.schema';
 
 const NEW_ROLE_DRAFT: RoleFormValues = {
   name: '',
@@ -18,7 +18,7 @@ const NEW_ROLE_DRAFT: RoleFormValues = {
   permissions: [],
 };
 
-export default function RolesManager() {
+export default function RolesPage() {
   const {
     roles,
     cloudOnline,

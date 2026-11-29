@@ -5,15 +5,15 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import type { TGroup } from '@/types/group.type';
 import { formatVND } from '@/utils/format';
-import { ChevronRight, Trash2, MapPin, Plus, Users, Venus } from 'lucide-react';
+import { ChevronRight, MapPin, Plus, Trash2, Users, Venus } from 'lucide-react';
 import Link from 'next/link';
 import SettingsGroupForm from './components/SettingsGroupForm';
-import { useGroupsPage } from './hooks/use-groups-page';
-import type { GroupDraft } from './schemas/group.schema';
+import { useGroupsPage } from './hook/use-groups-page';
+import type { GroupDraft } from './schema/group.schema';
 
 const NEW_GROUP_DRAFT: GroupDraft = { name: '', female_cap: 50000, default_court_id: '' };
 
-export default function GroupsManager() {
+export default function GroupsPage() {
   const {
     groups,
     courts,

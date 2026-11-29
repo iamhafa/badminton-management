@@ -5,7 +5,7 @@ import { cn } from 'cn';
 import { HistoryAllSettled, HistoryEmpty, HistorySkeleton } from './components/HistoryEmptyStates';
 import HistoryMonthHeader from './components/HistoryMonthHeader';
 import HistorySessionCard from './components/HistorySessionCard';
-import { useHistoryPage } from './hooks/use-history-page';
+import { useHistoryPage } from './hook/use-history-page';
 import { ALL_GROUPS } from './utils/filter';
 
 export default function HistoryPage() {

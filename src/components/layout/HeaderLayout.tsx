@@ -1,7 +1,7 @@
 'use client';
 
 import { SidebarTrigger } from '@/components/ui/sidebar';
-import { type ConnectionState, useConnectionStore } from '@/stores/connection.store';
+import { type ConnectionState, useConnectionStore } from '@/store/connection.store';
 import { Cloud, CloudOff, LoaderCircle } from 'lucide-react';
 import Image from 'next/image';
 

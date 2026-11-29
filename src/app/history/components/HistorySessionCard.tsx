@@ -1,5 +1,7 @@
 'use client';
 
+import { useAuth, type AppAbility } from '@/auth';
+import { AppSubjects } from '@/auth/casl/ability';
 import RoleBadge from '@/components/common/RoleBadge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -9,7 +11,9 @@ import type { TSession, TSessionPlayer } from '@/types/session.type';
 import { formatDateTimeVN } from '@/utils/date';
 import { describePayable, formatVND } from '@/utils/format';
 import { countPlayers } from '@/utils/session';
+import { Can } from '@casl/react';
 import { cn } from 'cn';
+import { isNull } from 'lodash';
 import {
   CheckCheck,
   ChevronDown,
@@ -54,11 +58,14 @@ export default function HistorySessionCard({
   onSetPayment,
   onMarkAllPaid,
 }: HistorySessionCardProps) {
-  const females = bill.session_players.filter((p) => p.gender === 'FEMALE');
-  const males = bill.session_players.filter((p) => p.gender === 'MALE');
+  const { ability } = useAuth();
+  const females: TSessionPlayer[] = bill.session_players.filter((p) => p.gender === 'FEMALE');
+  const males: TSessionPlayer[] = bill.session_players.filter((p) => p.gender === 'MALE');
   const { totalCount, maleCount, femaleCount } = countPlayers(bill.session_players);
-  const summary = getPaymentSummary(bill);
-  const paymentDisabled = !cloudOnline;
+  const summary: TPaymentSummary = getPaymentSummary(bill);
+  const canMarkPayment: boolean = ability.can('payment:mark', AppSubjects);
+  const canWriteSession: boolean = ability.can('session:write', AppSubjects);
+  const paymentDisabled: boolean = !cloudOnline || !canMarkPayment;
 
   return (
     <Card className="py-0 transition-colors hover:border-emerald-300">
@@ -111,31 +118,39 @@ export default function HistorySessionCard({
               />
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
-              {summary.settled ? (
-                <span />
-              ) : (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={onMarkAllPaid}
-                  disabled={paymentDisabled}
-                  className="border-emerald-300 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
-                >
-                  <CheckCheck /> Đánh dấu tất cả đã thu
-                </Button>
-              )}
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={onDelete}
-                disabled={deleting || !cloudOnline}
-                className="text-destructive hover:bg-red-50 hover:text-destructive"
-              >
-                {deleting ? <LoaderCircle className="animate-spin" /> : <Trash2 />}
-                Xóa
-              </Button>
-            </div>
+            {(canMarkPayment || canWriteSession) && (
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
+                <Can<AppAbility> I="payment:mark" a="App" passThrough>
+                  {({ isAllowed }: { isAllowed: boolean }) =>
+                    isAllowed &&
+                    !summary.settled && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={onMarkAllPaid}
+                        disabled={paymentDisabled}
+                        className="border-emerald-300 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
+                      >
+                        <CheckCheck /> Đánh dấu tất cả đã thu
+                      </Button>
+                    )
+                  }
+                </Can>
+
+                <Can<AppAbility> I="session:write" a="App">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={onDelete}
+                    disabled={deleting || !cloudOnline}
+                    className="text-destructive hover:bg-red-50 hover:text-destructive"
+                  >
+                    {deleting ? <LoaderCircle className="animate-spin" /> : <Trash2 />}
+                    Xóa
+                  </Button>
+                </Can>
+              </div>
+            )}
           </div>
         </CollapsibleContent>
       </Collapsible>
@@ -213,7 +228,8 @@ function RateChip({ gender, count, amount }: { gender: Gender; count: number; am
 
 /** Ba ô chi phí: sân, cầu, nước (nếu có). */
 function CostTiles({ bill }: { bill: TSession }) {
-  const hasWater = bill.water_fee > 0;
+  const hasWater: boolean = bill.water_fee > 0;
+
   return (
     <div className={cn('grid gap-2', hasWater ? 'grid-cols-3' : 'grid-cols-2')}>
       <CostTile
@@ -263,7 +279,8 @@ interface PlayerColumnProps {
 /** Danh sách người chơi của 1 giới tính, số tiền và trạng thái chuyển tiền của từng người. */
 function PlayerColumn({ gender, players, bill, paymentDisabled, onSetPayment }: PlayerColumnProps) {
   if (players.length === 0) return null;
-  const female = gender === 'FEMALE';
+  const female: boolean = gender === 'FEMALE';
+
   return (
     <div className="flex flex-col gap-1">
       <p
@@ -276,45 +293,46 @@ function PlayerColumn({ gender, players, bill, paymentDisabled, onSetPayment }: 
         {female ? 'Nữ' : 'Nam'} ({players.length})
       </p>
       <ul className="divide-y rounded-lg border">
-        {players.map((p) => {
-          const isPaid = Boolean(p.paid_method);
+        {players.map((player: TSessionPlayer) => {
+          const isPaid: boolean = !isNull(player.paid_method);
+
           return (
-            <li key={p.player_id} className="flex items-center gap-2 px-2.5 py-2 text-sm">
+            <li key={player.player_id} className="flex items-center gap-2 px-2.5 py-2 text-sm">
               <div className="flex min-w-0 flex-1 flex-col">
                 <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
                   <span className={cn('truncate font-medium', isPaid ? 'font-normal text-gray-400' : 'text-gray-900')}>
-                    {p.name}
+                    {player.name}
                   </span>
                   <RoleBadge
-                    name={p.role}
-                    color={p.role_color}
-                    icon={p.role_icon ?? undefined}
-                    role={p.role}
+                    name={player.role}
+                    color={player.role_color}
+                    icon={player.role_icon ?? undefined}
+                    role={player.role}
                     className={isPaid ? 'opacity-60' : undefined}
                   />
-                  {p.type === 'GUEST' && (
+                  {player.type === 'GUEST' && (
                     <span
                       className={cn(
                         'text-xs',
                         isPaid
                           ? 'text-gray-400'
-                          : p.guest_source === 'FACEBOOK'
+                          : player.guest_source === 'FACEBOOK'
                             ? 'font-semibold text-blue-600'
                             : 'text-muted-foreground',
                       )}
                     >
-                      {p.guest_source === 'FACEBOOK' ? 'vãng lai FB' : 'vãng lai'}
+                      {player.guest_source === 'FACEBOOK' ? 'vãng lai FB' : 'vãng lai'}
                     </span>
                   )}
                 </div>
-                {p.water_credit > 0 && (
+                {player.water_credit > 0 && (
                   <span className={cn('text-xs', isPaid ? 'text-gray-400' : 'text-amber-600')}>
-                    ứng nước {formatVND(p.water_credit)}
+                    ứng nước {formatVND(player.water_credit)}
                   </span>
                 )}
-                {!p.drinks_water && bill.water_fee > 0 && <span className="text-xs text-muted-foreground">không nước</span>}
-                {isPaid && p.paid_at && (
-                  <span className="text-[11px] leading-tight text-gray-400">{formatPaidAt(p.paid_at)}</span>
+                {!player.drinks_water && bill.water_fee > 0 && <span className="text-xs text-muted-foreground">không nước</span>}
+                {isPaid && player.paid_at && (
+                  <span className="text-[11px] leading-tight text-gray-400">{formatPaidAt(player.paid_at)}</span>
                 )}
               </div>
               <span
@@ -322,14 +340,18 @@ function PlayerColumn({ gender, players, bill, paymentDisabled, onSetPayment }: 
                   'shrink-0 text-right',
                   isPaid
                     ? 'font-normal text-gray-400'
-                    : p.rounded_payable < 0
+                    : player.rounded_payable < 0
                       ? 'font-semibold text-amber-600'
                       : 'font-semibold text-gray-900',
                 )}
               >
-                {describePayable(p.rounded_payable)}
+                {describePayable(player.rounded_payable)}
               </span>
-              <HistoryPaymentControl player={p} disabled={paymentDisabled} onChange={(paid) => onSetPayment(p.player_id, paid)} />
+              <HistoryPaymentControl
+                player={player}
+                disabled={paymentDisabled}
+                onChange={(paid) => onSetPayment(player.player_id, paid)}
+              />
             </li>
           );
         })}

@@ -20,7 +20,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { cn } from 'cn';
 import { useId } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
-import { roleFormSchema, type RoleFormValues } from '../schemas/role.schema';
+import { roleFormSchema, type RoleFormValues } from '../schema/role.schema';
 
 interface SettingsRoleFormProps {
   initial: RoleFormValues;

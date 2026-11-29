@@ -6,10 +6,11 @@ import type { TShuttlecock } from '@/types/shuttlecock.type';
 import { formatVND, SHUTTLES_PER_TUBE } from '@/utils/format';
 import { Feather, Pencil, Plus, Star, Trash2 } from 'lucide-react';
 import SettingsShuttlecockForm from './components/SettingsShuttlecockForm';
-import { useShuttlecocksPage } from './hooks/use-shuttlecocks-page';
-import type { ShuttlecockDraft } from './schemas/shuttlecock.schema';
+import { useShuttlecocksPage } from './hook/use-shuttlecocks-page';
+import type { ShuttlecockDraft } from './schema/shuttlecock.schema';
 const NEW_SHUTTLECOCK_DRAFT: ShuttlecockDraft = { name: '', tube_price: 0 };
-export default function ShuttlecocksManager() {
+
+export default function ShuttlecocksPage() {
   const {
     shuttlecocks,
     cloudOnline,

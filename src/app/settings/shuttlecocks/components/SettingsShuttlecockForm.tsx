@@ -8,7 +8,7 @@ import { formatVND, SHUTTLES_PER_TUBE } from '@/utils/format';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useId } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { shuttlecockFormSchema, type ShuttlecockDraft } from '../schemas/shuttlecock.schema';
+import { shuttlecockFormSchema, type ShuttlecockDraft } from '../schema/shuttlecock.schema';
 interface SettingsShuttlecockFormProps {
   initial: ShuttlecockDraft;
   submitLabel: string;

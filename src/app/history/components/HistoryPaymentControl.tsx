@@ -2,6 +2,7 @@
 
 import type { TSessionPlayer } from '@/types/session.type';
 import { cn } from 'cn';
+import { isNull } from 'lodash';
 import { Check } from 'lucide-react';
 import { formatPaidAt, needsPayment } from '../utils/payment';
 
@@ -21,11 +22,10 @@ interface HistoryPaymentControlProps {
  */
 export default function HistoryPaymentControl({ player, disabled, onChange }: HistoryPaymentControlProps) {
   if (!needsPayment(player)) return null;
-  const refund = player.rounded_payable < 0;
-  const verb = refund ? 'đã hoàn' : 'đã thu';
-  const unpaidLabel = refund ? 'Chưa hoàn' : 'Chưa đóng';
-  const paidLabel = refund ? 'Đã hoàn' : 'Đã thu';
-  const isPaid = Boolean(player.paid_method);
+  const refund: boolean = player.rounded_payable < 0;
+  const verb: string = refund ? 'đã hoàn' : 'đã thu';
+  const unpaidLabel: string = refund ? 'Chưa hoàn' : 'Chưa đóng';
+  const paidLabel: string = refund ? 'Đã hoàn' : 'Đã thu';
 
   const base = cn(
     'relative inline-flex h-7 w-20 shrink-0 items-center justify-center gap-1 rounded-full text-xs whitespace-nowrap',
@@ -34,7 +34,7 @@ export default function HistoryPaymentControl({ player, disabled, onChange }: Hi
     'disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100',
   );
 
-  if (isPaid) {
+  if (!isNull(player.paid_method)) {
     return (
       <button
         type="button"

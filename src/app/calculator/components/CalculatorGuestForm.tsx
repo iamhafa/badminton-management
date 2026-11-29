@@ -6,7 +6,7 @@ import type { Gender } from '@/types/player.type';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Plus } from 'lucide-react';
 import { Controller, useForm } from 'react-hook-form';
-import { guestFormSchema, type GuestDraft } from '../schemas/guest.schema';
+import { guestFormSchema, type GuestDraft } from '../schema/guest.schema';
 
 const EMPTY_GUEST: GuestDraft = { name: '', gender: 'MALE' };
 

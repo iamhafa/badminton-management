@@ -4,11 +4,11 @@ import LoadingState from '@/components/common/LoadingState';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatVND } from '@/utils/format';
-import { ArrowLeft, Trash2, MapPin, Pencil, Users, Venus } from 'lucide-react';
+import { ArrowLeft, MapPin, Pencil, Trash2, Users, Venus } from 'lucide-react';
 import Link from 'next/link';
 import SettingsGroupForm from '../components/SettingsGroupForm';
 import SettingsGroupRosterManager from '../components/SettingsGroupRosterManager';
-import { useGroupDetailPage } from '../hooks/use-group-detail-page';
+import { useGroupDetailPage } from '../hook/use-group-detail-page';
 
 export default function GroupDetailPage() {
   const {

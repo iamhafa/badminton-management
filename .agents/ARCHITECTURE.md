@@ -17,87 +17,114 @@ The codebase uses **route-based feature colocation**: components, hooks, form sc
 ```text
 src/
 ├── app/                                    # Next.js App Router
-│   ├── layout.tsx                          # Root layout (QueryProvider, HeaderLayout, ConfirmDialog, Toaster)
+│   ├── layout.tsx                          # Root layout (QueryProvider, AuthProvider, AppShell, ConfirmDialog, Toaster)
 │   ├── loading.tsx                         # Suspense fallback (uses LoadingState)
 │   ├── error.tsx, global-error.tsx, not-found.tsx
 │   │
 │   ├── calculator/                         # /calculator (session cost calculation)
 │   │   ├── components/                     # CalculatorBillSummaryCard, CalculatorParticipantSelector,
 │   │   │                                   # CalculatorSessionCostForm, CalculatorGuestForm
-│   │   ├── hooks/useCalculator.ts          # Screen state: group/court/shuttlecock selection, players, guests, water toggle, reset
-│   │   ├── utils/bill.ts                   # Pure bill math: calculateBill, rounding, female cap split
-│   │   ├── schemas/guest.schema.ts         # Guest form schema
+│   │   ├── hook/use-calculator.ts          # Screen state: group/court/shuttlecock selection, players, guests, water toggle, reset
+│   │   ├── utils/calculate-bill.ts         # Pure bill math: calculateBill, rounding, female cap split
+│   │   ├── schema/guest.schema.ts          # Guest form schema
+│   │   ├── layout.tsx                      # PermissionGuard ('session:write')
 │   │   └── page.tsx
 │   │
 │   ├── history/                            # /history (saved sessions)
 │   │   ├── components/                     # HistoryEmptyStates (loading / empty / all-settled),
 │   │   │                                   # HistorySessionCard (expandable session, payment marks, delete),
 │   │   │                                   # HistoryPaymentControl (per-player paid toggle, transfer only), HistoryMonthHeader
-│   │   ├── hooks/useHistoryPage.ts         # queries, filters, payment / delete handlers (page state)
+│   │   ├── hook/use-history-page.ts        # queries, filters, payment / delete handlers (page state)
 │   │   ├── utils/filter.ts                 # ALL_GROUPS, buildGroupFilterOptions, filterSessionsByGroup
 │   │   ├── utils/month.ts                  # groupSessionsByMonth (with month total / outstanding), sessionDateParts
 │   │   ├── utils/payment.ts                # getPaymentSummary, unpaidPlayerIds, formatPaidAt
 │   │   └── page.tsx
 │   │
-│   ├── statistics/                         # /statistics (monthly statistics)
+│   ├── login/                              # /login (email/password login, Split Court UI)
+│   │   ├── components/LoginCourtPanel.tsx
+│   │   ├── hook/use-login-page.ts
+│   │   ├── schema/login.schema.ts
+│   │   └── page.tsx
+│   │
+│   ├── statistic/                          # /statistic (monthly statistics)
 │   │   ├── components/                     # StatisticsStatTile, StatisticsCalendarDay, StatisticsSessionItem,
 │   │   │                                   # StatisticsLeaderboard, StatisticsAttendanceTier, StatisticsMedal,
 │   │   │                                   # StatisticsSkeleton, StatisticsEmptyMonth
-│   │   ├── hooks/use-statistics-page.ts        # month / group / day state, wires queries to utils/stats.ts
+│   │   ├── hook/use-statistics-page.ts     # month / group / day state, wires queries to utils/stats.ts
 │   │   ├── utils/stats.ts                  # buildStatisticsGroups, summarizeSessions, buildCalendar, buildSessionRows, buildLeaderboard
 │   │   ├── utils/calendar.ts               # buildMonthGrid, WEEKDAY_HEADERS
 │   │   ├── utils/color.ts                  # groupColor (group colors, never the app green)
 │   │   └── page.tsx
 │   │
 │   └── settings/                           # /settings/*
-│       ├── layout.tsx                      # Settings tab bar (inline nav, Client Component)
+│       ├── layout.tsx                      # Settings container layout
 │       ├── groups/                         # /settings/groups and /settings/groups/[id]
+│       │   ├── layout.tsx                  # PermissionGuard ('group:manage')
 │       │   ├── page.tsx                    # Group summary list + create group
 │       │   ├── [id]/page.tsx               # Group detail: edit settings, delete, manage members
-│       │   ├── hooks/                      # use-groups-page, use-group-detail-page
+│       │   ├── hook/                       # use-groups-page, use-group-detail-page
 │       │   ├── components/                 # SettingsGroupForm, SettingsGroupRosterManager, SettingsGroupMemberForm
-│       │   └── schemas/                    # group.schema.ts, member.schema.ts
-│       ├── courts/                         # /settings/courts
+│       │   └── schema/                     # group.schema.ts, member.schema.ts
+│       ├── roles/                          # /settings/roles
+│       │   ├── layout.tsx                  # PermissionGuard ('role:manage')
 │       │   ├── page.tsx
-│       │   ├── hooks/use-courts-page.ts
+│       │   ├── hook/use-roles-page.ts
+│       │   ├── components/                 # SettingsRoleForm, SettingsRoleCard
+│       │   └── schema/role.schema.ts
+│       ├── courts/                         # /settings/courts
+│       │   ├── layout.tsx                  # PermissionGuard ('court:manage')
+│       │   ├── page.tsx
+│       │   ├── hook/use-courts-page.ts
 │       │   ├── components/SettingsCourtForm.tsx
-│       │   └── schemas/court.schema.ts
+│       │   └── schema/court.schema.ts
 │       └── shuttlecocks/                   # /settings/shuttlecocks
+│           ├── layout.tsx                  # PermissionGuard ('shuttlecock:manage')
 │           ├── page.tsx
-│           ├── hooks/use-shuttlecocks-page.ts
+│           ├── hook/use-shuttlecocks-page.ts
 │           ├── components/SettingsShuttlecockForm.tsx
-│           └── schemas/shuttlecock.schema.ts
+│           └── schema/shuttlecock.schema.ts
+│
+├── auth/                                   # Auth & CASL RBAC
+│   ├── casl/ability.ts                     # AppAbility, buildAbilityForPermissions
+│   ├── guard/PermissionGuard.tsx           # Route/page permission guard
+│   ├── hook/use-auth.ts                    # useAuth()
+│   ├── provider/AuthProvider.tsx           # Supabase session + profile/role + CASL AbilityProvider
+│   └── index.ts
 │
 ├── components/                             # Cross-route reusable UI
-│   ├── common/                             # ConfirmDialog, LoadingState, RoleBadge (+ GenderTag)
+│   ├── common/                             # ConfirmDialog, LoadingState, ReloadButton, RoleBadge (+ GenderTag)
 │   ├── form/                               # MoneyInput, FieldError
-│   ├── layout/HeaderLayout.tsx             # App header, main tabs, cloud status indicator
+│   ├── layout/                             # AppShell, AppSidebar, HeaderLayout
 │   ├── provider/QueryProvider.tsx          # QueryClient + browser online/offline listener
 │   └── ui/                                 # shadcn/ui primitives — DO NOT EDIT DIRECTLY
 │
-├── hooks/                                  # Shared TanStack Query hooks
-│   ├── use-query-courts.ts                 # useQueryCourts, useMutateSaveCourt, useMutateDeleteCourt
-│   ├── use-query-groups.ts                 # useQueryGroups, useMutateSaveGroup, useMutateDeleteGroup
-│   ├── use-query-sessions.ts               # useQuerySessions, useQueryUnsettledSessions, useQueryMonthSessions, useMutateSaveSession,
+├── enum/query-key.enum.ts                  # EQueryKey
+├── hook/                                   # Shared TanStack Query hooks & UI hooks
+│   ├── use-query-court.ts                  # useQueryCourts, useMutateSaveCourt, useMutateDeleteCourt
+│   ├── use-query-group.ts                  # useQueryGroups, useMutateSaveGroup, useMutateDeleteGroup
+│   ├── use-query-role.ts                   # useQueryRoles, useSaveRoleMutation, useDeleteRoleMutation
+│   ├── use-query-session.ts                # useQuerySessions, useQueryUnsettledSessions, useQueryMonthSessions, useMutateSaveSession,
 │   │                                       # useMutateDeleteSession, useMutateUpdatePayments
-│   ├── use-query-shuttlecocks.ts           # useQueryShuttlecocks, useMutateShuttlecock, useMutateSetDefaultShuttlecock, useMutateDeleteShuttlecock
+│   ├── use-query-shuttlecock.ts            # useQueryShuttlecocks, useMutateShuttlecock, useMutateSetDefaultShuttlecock, useMutateDeleteShuttlecock
 │   └── use-mobile.ts                       # useIsMobile hook for mobile breakpoint detection
 │
 ├── libs/supabase/                          # Data access layer only
-│   ├── client/supabase.client.ts           # SupabaseClientApi base class: lazy client (env validated with zod), isNetworkError
+│   ├── client/supabase.client.ts           # SupabaseClientApi base class: lazy client (env validated with zod), auth, isNetworkError
 │   ├── types/database.type.ts              # Generated by `pnpm db:types` — do not edit by hand
-│   ├── api/                                # Static class APIs: CourtApi, GroupApi, SessionApi, ShuttlecockApi
+│   ├── api/                                # Static class APIs: CourtApi, GroupApi, ProfileApi, RoleApi, SessionApi, ShuttlecockApi
 │   └── index.ts
 │
-├── stores/                                 # Zustand UI stores
+├── store/                                  # Zustand UI stores
 │   ├── confirm.store.ts                    # confirm(): promise-based confirmation dialog
 │   └── connection.store.ts                 # cloudStatus: 'connecting' | 'online' | 'offline'
 │
-├── styles/globals.css                      # Tailwind CSS v4
+├── style/globals.css                       # Tailwind CSS v4
 ├── types/                                  # Domain types (*.type.ts)
 └── utils/                                  # Pure helpers
     ├── date.ts                             # Date parsing/formatting, weekday, nowIso, todayIso
-    └── format.ts                           # formatVND, describePayable, SHUTTLES_PER_TUBE, presets
+    ├── error.ts                            # errorMessage
+    ├── format.ts                           # formatVND, describePayable, SHUTTLES_PER_TUBE, presets
+    └── session.ts                          # countPlayers, sumRoundedPayable
 ```
 
 ---
@@ -107,7 +134,7 @@ src/
 ### 3.1. Routes (`src/app/<route>/`)
 
 - `page.tsx` contains UI (JSX) only. It reads everything it needs from one route hook.
-- Route hooks (`hooks/use*.ts`) hold page state and handlers: loading/error flags, duplicate-name checks, create/update/delete handlers, toasts, confirm dialogs.
+- Route hooks (`hook/use*.ts`) hold page state and handlers: loading/error flags, duplicate-name checks, create/update/delete handlers, toasts, confirm dialogs.
 - Pure calculations go in the route's `utils/` (no React), so they can be tested and reused.
 - A route never imports from another route. When a second route needs something, move it to the shared folders.
 
@@ -125,9 +152,9 @@ src/
 
 - Managed by **shadcn/ui** on `@base-ui/react`. **DO NOT MODIFY.** Customize via props, `className`, or wrapper components.
 
-### 3.5. `src/hooks/` vs `src/stores/`
+### 3.5. `src/hook/` vs `src/store/`
 
-- Server data (Supabase) goes only through TanStack Query hooks in `src/hooks/`.
+- Server data (Supabase) goes only through TanStack Query hooks in `src/hook/`.
 - Zustand stores hold only small global UI state (`confirm.store.ts`, `connection.store.ts`). No large stores or contexts.
 
 ### 3.6. `src/utils/`
@@ -164,7 +191,7 @@ Supabase (Postgres, REST via PostgREST)
    - Save mutations invalidate their query key (`['courts']`, `['groups']`, ...) so the list is re-fetched from the database.
    - Exceptions (optimistic): `useMutateDeleteSession` removes the session from every `['sessions', ...]` cache immediately, and `useMutateUpdatePayments` applies payment marks immediately. Both restore the previous caches if the write fails. After a payment write, only `['sessions', 'sessions-unsettled']` is re-fetched (after the last of several quick writes), so a session that becomes settled leaves the "Chưa thu đủ" list.
 
-   - `useQueryMonthSessions(month)` (key `['sessions', 'sessions-month', 'yyyy-MM']`, `SessionApi.fetchByMonth`) loads one month for /statistics. It uses `placeholderData: keepPreviousData` instead of `initialData: []`, so switching months keeps the previous month on screen instead of flashing the empty state. Being under the `['sessions']` prefix, it is refreshed / updated by every session mutation above.
+   - `useQueryMonthSessions(month)` (key `['sessions', 'sessions-month', 'yyyy-MM']`, `SessionApi.fetchByMonth`) loads one month for `/statistic`. It uses `placeholderData: keepPreviousData` instead of `initialData: []`, so switching months keeps the previous month on screen instead of flashing the empty state. Being under the `['sessions']` prefix, it is refreshed / updated by every session mutation above.
 3. **Connection status**
    - `QueryProvider` sets `connection.store` from two sources: every query success/error (`QueryCache` callbacks) and the browser `online`/`offline` events.
    - `HeaderLayout` shows the status. Pages disable edit actions while not online.
@@ -198,7 +225,7 @@ Supabase (Postgres, REST via PostgREST)
 - The database schema lives in `supabase/migrations/` and is developed against the local Supabase stack (`npx supabase start`); `src/libs/supabase/types/database.type.ts` is generated from it with `pnpm db:types:local`. Every table has `created_at` / `updated_at` (trigger `set_updated_at` keeps `updated_at` current). It has tables `courts`, `shuttlecocks`, `groups`, `members`, `sessions`, `session_players`; `check` constraints for enum columns; rpc functions `save_session`, `save_group`, `set_default_shuttlecock`; RLS policies (currently public read/write because there is no login).
 - There is **no mapper**: app types are the database rows (`Tables<'sessions'>`...) with enum columns narrowed in `src/types/*.type.ts`. Joined results have nested arrays (`TGroup.members`, `TSession.session_players`).
 - Sessions store money results as a snapshot (`total_cost`, `rounded_*_unit`, per-player `rounded_payable`...). Display values (session title, player counts) are computed when shown (`buildSessionTitle`, `countPlayers`).
-- Form schemas (`src/app/<route>/schemas/`) validate what the user types with `react-hook-form` + zod and use column names. Postgres validates stored data, so there are no read-side zod schemas.
+- Form schemas (`src/app/<route>/schema/`) validate what the user types with `react-hook-form` + zod and use column names. Postgres validates stored data, so there are no read-side zod schemas.
 
 ```typescript
 export type GroupDraft = z.infer<typeof groupFormSchema>; // { name, female_cap, default_court_id }
@@ -208,16 +235,18 @@ export type GroupDraft = z.infer<typeof groupFormSchema>; // { name, female_cap,
 
 Configured in `next.config.ts`:
 
-- `/` ➔ `/statistics` (temporary 307; it was `/calculator` with a permanent 308 before, so browsers that visited earlier may still have the old redirect cached)
+- `/` ➔ `/statistic` (permanent 308; it was `/calculator` with a permanent 308 before, so browsers that visited earlier may still have the old redirect cached)
 - `/settings` ➔ `/settings/groups` (temporary 307)
 
 Routes:
 
-- `/statistics`: monthly statistics (calendar, sessions, member leaderboard); default page and first header tab
+- `/statistic`: monthly statistics (calendar, sessions, member leaderboard); default page
 - `/calculator`: session cost calculation
 - `/history`: saved sessions
+- `/login`: email/password admin login
 - `/settings/groups`: group list
 - `/settings/groups/[id]`: group detail and members
+- `/settings/roles`: role & permissions management
 - `/settings/courts`: courts
 - `/settings/shuttlecocks`: shuttlecock types and prices
 

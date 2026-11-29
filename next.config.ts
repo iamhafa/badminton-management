@@ -21,8 +21,8 @@ const nextConfig: NextConfig = {
   redirects: () => [
     {
       source: '/',
-      destination: '/statistics',
-      permanent: false,
+      destination: '/statistic',
+      permanent: true,
     },
     {
       source: '/settings',

@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useId } from 'react';
 import { useForm } from 'react-hook-form';
-import { courtFormSchema, type CourtDraft } from '../schemas/court.schema';
+import { courtFormSchema, type CourtDraft } from '../schema/court.schema';
 interface SettingsCourtFormProps {
   initial: CourtDraft;
   submitLabel: string;

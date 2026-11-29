@@ -1,11 +1,10 @@
+import { AuthProvider } from '@/auth';
 import ConfirmDialog from '@/components/common/ConfirmDialog';
-import AppSidebar from '@/components/layout/AppSidebar';
-import HeaderLayout from '@/components/layout/HeaderLayout';
+import AppShell from '@/components/layout/AppShell';
 import QueryProvider from '@/components/provider/QueryProvider';
-import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 import { Toaster } from '@/components/ui/toast';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import '@/styles/globals.css';
+import '@/style/globals.css';
 import { cn } from 'cn';
 import type { Metadata, Viewport } from 'next';
 import { Inter } from 'next/font/google';
@@ -44,17 +43,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="vi" className={cn('h-full antialiased font-sans', inter.variable)}>
       <body className="min-h-full flex flex-col">
         <QueryProvider>
-          <TooltipProvider>
-            <SidebarProvider defaultOpen={true}>
-              <div className="flex min-h-screen w-full flex-col md:flex-row bg-[#f0f4f8]">
-                <AppSidebar />
-                <SidebarInset className="min-w-0 bg-[#f0f4f8]">
-                  <HeaderLayout />
-                  <div className="mx-auto w-full max-w-6xl flex-1 px-3 pt-3.5 pb-6 sm:px-6 sm:pt-6 md:pb-8">{children}</div>
-                </SidebarInset>
-              </div>
-            </SidebarProvider>
-          </TooltipProvider>
+          <AuthProvider>
+            <TooltipProvider>
+              <AppShell>{children}</AppShell>
+            </TooltipProvider>
+          </AuthProvider>
         </QueryProvider>
         <ConfirmDialog />
         {/* App đang dùng giao diện sáng nên cố định theme="light" cho thông báo. */}

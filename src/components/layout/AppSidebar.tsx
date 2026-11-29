@@ -1,5 +1,7 @@
 'use client';
 
+import { useAuth, type AppAbility } from '@/auth';
+import RoleBadge from '@/components/common/RoleBadge';
 import { Button } from '@/components/ui/button';
 import {
   Sidebar,
@@ -16,7 +18,8 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { useConnectionStore, type CloudStatus, type ConnectionState } from '@/stores/connection.store';
+import { useConnectionStore, type CloudStatus, type ConnectionState } from '@/store/connection.store';
+import { Can } from '@casl/react';
 import {
   Calculator,
   ChartColumn,
@@ -24,6 +27,8 @@ import {
   Feather,
   History,
   LoaderCircle,
+  LogIn,
+  LogOut,
   MapPin,
   PanelLeftClose,
   PanelLeftOpen,
@@ -44,8 +49,15 @@ import { usePathname } from 'next/navigation';
 export default function AppSidebar() {
   const pathname: string = usePathname();
   const { isMobile, setOpenMobile, toggleSidebar } = useSidebar();
+  const { user, profile, role, ability, isAuthenticated, signOut } = useAuth();
   const cloudStatus: CloudStatus = useConnectionStore((state: ConnectionState) => state.cloudStatus);
   const retryConnection: VoidFunction = useConnectionStore((state: ConnectionState) => state.retryConnection);
+
+  const hasAnySettingsPermission =
+    ability.can('group:manage', 'App') ||
+    ability.can('role:manage', 'App') ||
+    ability.can('court:manage', 'App') ||
+    ability.can('shuttlecock:manage', 'App');
 
   const closeMobile = () => {
     if (isMobile) setOpenMobile(false);
@@ -138,8 +150,8 @@ export default function AppSidebar() {
             <SidebarMenu>
               <SidebarMenuItem>
                 <SidebarMenuButton
-                  render={<Link href="/statistics" />}
-                  isActive={pathname.startsWith('/statistics')}
+                  render={<Link href="/statistic" />}
+                  isActive={pathname.startsWith('/statistic')}
                   onClick={closeMobile}
                   tooltip="Thống kê"
                   className="data-active:bg-emerald-50 data-active:text-[#0a6c44] data-active:font-semibold"
@@ -149,18 +161,20 @@ export default function AppSidebar() {
                 </SidebarMenuButton>
               </SidebarMenuItem>
 
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  render={<Link href="/calculator" />}
-                  isActive={pathname.startsWith('/calculator')}
-                  onClick={closeMobile}
-                  tooltip="Tính tiền"
-                  className="data-active:bg-emerald-50 data-active:text-[#0a6c44] data-active:font-semibold"
-                >
-                  <Calculator />
-                  <span>Tính tiền</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
+              <Can<AppAbility> I="session:write" a="App">
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    render={<Link href="/calculator" />}
+                    isActive={pathname.startsWith('/calculator')}
+                    onClick={closeMobile}
+                    tooltip="Tính tiền"
+                    className="data-active:bg-emerald-50 data-active:text-[#0a6c44] data-active:font-semibold"
+                  >
+                    <Calculator />
+                    <span>Tính tiền</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              </Can>
 
               <SidebarMenuItem>
                 <SidebarMenuButton
@@ -178,72 +192,131 @@ export default function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
 
-        <SidebarSeparator />
+        {hasAnySettingsPermission && (
+          <>
+            <SidebarSeparator />
 
-        {/* Nhóm Cài đặt: tách riêng từng mục kèm icon */}
-        <SidebarGroup>
-          <SidebarGroupLabel>Cài đặt</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  render={<Link href="/settings/groups" />}
-                  isActive={pathname.startsWith('/settings/groups')}
-                  onClick={closeMobile}
-                  tooltip="Nhóm chơi"
-                  className="data-active:bg-emerald-50 data-active:text-[#0a6c44] data-active:font-semibold"
-                >
-                  <UsersRound />
-                  <span>Nhóm chơi</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
+            {/* Nhóm Cài đặt: tách riêng từng mục kèm icon */}
+            <SidebarGroup>
+              <SidebarGroupLabel>Cài đặt</SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  <Can<AppAbility> I="group:manage" a="App">
+                    <SidebarMenuItem>
+                      <SidebarMenuButton
+                        render={<Link href="/settings/groups" />}
+                        isActive={pathname.startsWith('/settings/groups')}
+                        onClick={closeMobile}
+                        tooltip="Nhóm chơi"
+                        className="data-active:bg-emerald-50 data-active:text-[#0a6c44] data-active:font-semibold"
+                      >
+                        <UsersRound />
+                        <span>Nhóm chơi</span>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  </Can>
 
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  render={<Link href="/settings/roles" />}
-                  isActive={pathname.startsWith('/settings/roles')}
-                  onClick={closeMobile}
-                  tooltip="Vai trò"
-                  className="data-active:bg-emerald-50 data-active:text-[#0a6c44] data-active:font-semibold"
-                >
-                  <ShieldCheck />
-                  <span>Vai trò</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
+                  <Can<AppAbility> I="role:manage" a="App">
+                    <SidebarMenuItem>
+                      <SidebarMenuButton
+                        render={<Link href="/settings/roles" />}
+                        isActive={pathname.startsWith('/settings/roles')}
+                        onClick={closeMobile}
+                        tooltip="Vai trò"
+                        className="data-active:bg-emerald-50 data-active:text-[#0a6c44] data-active:font-semibold"
+                      >
+                        <ShieldCheck />
+                        <span>Vai trò</span>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  </Can>
 
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  render={<Link href="/settings/courts" />}
-                  isActive={pathname.startsWith('/settings/courts')}
-                  onClick={closeMobile}
-                  tooltip="Sân cầu lông"
-                  className="data-active:bg-emerald-50 data-active:text-[#0a6c44] data-active:font-semibold"
-                >
-                  <MapPin />
-                  <span>Sân cầu lông</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
+                  <Can<AppAbility> I="court:manage" a="App">
+                    <SidebarMenuItem>
+                      <SidebarMenuButton
+                        render={<Link href="/settings/courts" />}
+                        isActive={pathname.startsWith('/settings/courts')}
+                        onClick={closeMobile}
+                        tooltip="Sân cầu lông"
+                        className="data-active:bg-emerald-50 data-active:text-[#0a6c44] data-active:font-semibold"
+                      >
+                        <MapPin />
+                        <span>Sân cầu lông</span>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  </Can>
 
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  render={<Link href="/settings/shuttlecocks" />}
-                  isActive={pathname.startsWith('/settings/shuttlecocks')}
-                  onClick={closeMobile}
-                  tooltip="Quả cầu"
-                  className="data-active:bg-emerald-50 data-active:text-[#0a6c44] data-active:font-semibold"
-                >
-                  <Feather />
-                  <span>Quả cầu</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+                  <Can<AppAbility> I="shuttlecock:manage" a="App">
+                    <SidebarMenuItem>
+                      <SidebarMenuButton
+                        render={<Link href="/settings/shuttlecocks" />}
+                        isActive={pathname.startsWith('/settings/shuttlecocks')}
+                        onClick={closeMobile}
+                        tooltip="Quả cầu"
+                        className="data-active:bg-emerald-50 data-active:text-[#0a6c44] data-active:font-semibold"
+                      >
+                        <Feather />
+                        <span>Quả cầu</span>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  </Can>
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          </>
+        )}
       </SidebarContent>
 
-      {/* Footer: Trạng thái cơ sở dữ liệu Cloud */}
+      {/* Footer: Tài khoản & Trạng thái cơ sở dữ liệu Cloud */}
       <SidebarFooter className="border-t border-sidebar-border/60 p-2">
         <SidebarMenu>
+          <SidebarMenuItem>
+            {isAuthenticated ? (
+              <>
+                <div className="mb-1.5 flex items-center justify-between gap-2 rounded-lg border border-sidebar-border bg-white p-2 group-data-[collapsible=icon]:hidden">
+                  <div className="flex min-w-0 flex-col gap-1">
+                    <span className="truncate text-xs font-semibold text-gray-900">
+                      {profile?.display_name || user?.email || 'Tài khoản'}
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <RoleBadge name={role?.name ?? 'Chưa phân quyền'} color={role?.color} icon={role?.icon} />
+                    </div>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    onClick={() => void signOut()}
+                    aria-label="Đăng xuất"
+                    title="Đăng xuất"
+                    className="shrink-0 text-muted-foreground hover:text-destructive cursor-pointer"
+                  >
+                    <LogOut className="size-4" />
+                  </Button>
+                </div>
+
+                <div className="mb-1 hidden group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:justify-center">
+                  <SidebarMenuButton
+                    tooltip={`Đăng xuất (${profile?.display_name || user?.email || 'Admin'})`}
+                    onClick={() => void signOut()}
+                    className="justify-center text-muted-foreground hover:text-destructive cursor-pointer"
+                  >
+                    <LogOut className="size-4" />
+                  </SidebarMenuButton>
+                </div>
+              </>
+            ) : (
+              <SidebarMenuButton
+                render={<Link href="/login" />}
+                onClick={closeMobile}
+                tooltip="Đăng nhập quản trị"
+                className="mb-1.5 bg-emerald-50/70 text-[#0a6c44] font-medium hover:bg-emerald-100/80 hover:text-[#075334]"
+              >
+                <LogIn className="size-4" />
+                <span>Đăng nhập quản trị</span>
+              </SidebarMenuButton>
+            )}
+          </SidebarMenuItem>
+
           <SidebarMenuItem>
             {/* Expanded view */}
             <div className="flex flex-col gap-2 rounded-lg border border-sidebar-border bg-sidebar-accent/50 p-2.5 group-data-[collapsible=icon]:hidden text-xs">
