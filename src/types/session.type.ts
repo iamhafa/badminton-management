@@ -41,6 +41,7 @@ export type TSessionInput = Pick<
   | 'shuttles_used'
   | 'water_fee'
   | 'water_payer_id'
+  | 'prepayer_id'
   | 'female_cap'
 >;
 

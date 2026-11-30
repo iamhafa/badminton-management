@@ -45,12 +45,12 @@ export function PermissionGuard({ permission, children }: PermissionGuardProps) 
       </CardHeader>
       <CardContent className="flex flex-wrap gap-2">
         {!isAuthenticated && (
-          <Button render={<Link href="/login" />} className="bg-[#0a6c44] text-white hover:bg-[#075334]">
+          <Button nativeButton={false} render={<Link href="/login" />} className="bg-[#0a6c44] text-white hover:bg-[#075334]">
             <LogIn className="size-4" />
             Đăng nhập
           </Button>
         )}
-        <Button variant="outline" render={<Link href="/statistic" />}>
+        <Button variant="outline" nativeButton={false} render={<Link href="/statistic" />}>
           <ArrowLeft className="size-4" />
           Về trang Thống kê
         </Button>

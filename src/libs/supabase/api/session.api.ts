@@ -118,4 +118,19 @@ export class SessionApi extends SupabaseClientApi {
 
     if (error) throw error;
   }
+
+  /**
+   * Sửa người đã thanh toán trước (tiền sân và tiền cầu) của 1 buổi đã lưu (hàm `update_session_prepayer`).
+   * Không đổi cột khác hay dòng `session_players`. RLS `session:write` áp cho lệnh update bên trong;
+   * hàm báo lỗi khi không dòng nào được sửa hoặc Prepayer không thuộc buổi. `null` = "Chưa ghi nhận".
+   */
+  static async updatePrepayer(sessionId: string, prepayerId: string | null): Promise<void> {
+    const { error } = await this.database.rpc('update_session_prepayer', {
+      p_session_id: sessionId,
+      // Kiểu sinh ra của tham số là `string` (không nhận null); SQL dùng `nullif(p_prepayer_id, '')`
+      // nên gửi '' để xóa Prepayer (lưu thành null).
+      p_prepayer_id: prepayerId ?? '',
+    });
+    if (error) throw error;
+  }
 }

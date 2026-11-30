@@ -16,6 +16,7 @@ import { cn } from 'cn';
 import { CalendarDays, Droplet, Feather, Grid2X2, MapPin, Minus, Plus, RotateCcw, UsersRound, Venus } from 'lucide-react';
 import Link from 'next/link';
 import { ChangeEvent } from 'react';
+import { participantOptionLabel } from '../utils/participant-option-label';
 
 const COURT_FEE_PRESETS: number[] = [240000, 280000, 300000, 360000];
 const WATER_FEE_PRESETS: number[] = [35000, 40000, 50000];
@@ -24,7 +25,7 @@ const WATER_FEE_PRESETS: number[] = [35000, 40000, 50000];
 // Giữ nguyên nhóm, sân, loại cầu và ngày chơi; mức trần nữ và giá ống lấy theo nhóm / loại cầu đang chọn.
 const DEFAULT_INPUT_VALUES: Omit<
   TSessionInput,
-  'iso_date' | 'group_id' | 'court_id' | 'female_cap' | 'shuttlecock_id' | 'shuttle_brand' | 'tube_price'
+  'iso_date' | 'group_id' | 'court_id' | 'female_cap' | 'shuttlecock_id' | 'shuttle_brand' | 'tube_price' | 'prepayer_id'
 > = {
   hours_played: 2,
   court_fee: 280000,
@@ -481,19 +482,11 @@ export default function CalculatorSessionCostForm({
                   {participants.length === 0 ? (
                     <NativeSelectOption value="">Chưa có người chơi nào được chọn</NativeSelectOption>
                   ) : (
-                    participants.map((participant: TParticipant) => {
-                      const roleTag = participant.role
-                        ? ` (${participant.role})`
-                        : participant.type === 'GUEST'
-                          ? ' (Vãng lai)'
-                          : '';
-                      return (
-                        <NativeSelectOption key={participant.id} value={participant.id}>
-                          {participant.name}
-                          {roleTag}
-                        </NativeSelectOption>
-                      );
-                    })
+                    participants.map((participant: TParticipant) => (
+                      <NativeSelectOption key={participant.id} value={participant.id}>
+                        {participantOptionLabel(participant)}
+                      </NativeSelectOption>
+                    ))
                   )}
                 </NativeSelect>
                 <p className="text-[11px] text-gray-500">Tiền nước sẽ được trừ thẳng vào số tiền cần đóng của người này.</p>

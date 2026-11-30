@@ -5,6 +5,7 @@ import { useQueryGroups } from '@/hook/use-query-group';
 import {
   useMutateDeleteSession,
   useMutateUpdatePayments,
+  useMutateUpdateSessionPrepayer,
   useQuerySessions,
   useQueryUnsettledSessions,
 } from '@/hook/use-query-session';
@@ -33,6 +34,7 @@ export function useHistoryPage() {
   const { data: groups, isFetching: groupsLoading, error: groupsError, refetch: refetchGroups } = useQueryGroups();
   const { mutateAsync: deleteSession } = useMutateDeleteSession();
   const { mutateAsync: updatePayments } = useMutateUpdatePayments();
+  const { mutateAsync: updatePrepayer } = useMutateUpdateSessionPrepayer();
 
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -122,6 +124,26 @@ export function useHistoryPage() {
       toast.add({ type: 'success', title: `Đã đánh dấu ${count} người đã thu.` });
   }
 
+  /**
+   * Sửa người đã thanh toán trước của 1 buổi (`null` = "Chưa ghi nhận").
+   * Chỉ đổi `prepayer_id`, không đụng tới đánh dấu chuyển tiền. Giao diện đổi ngay;
+   * lỗi thì hook trả lại giá trị cũ và ở đây báo lỗi. Trả về false nếu lưu thất bại.
+   */
+  async function updateSessionPrepayer(session: TSession, prepayerId: string | null): Promise<boolean> {
+    if (!session.id) return false;
+    try {
+      await updatePrepayer({ sessionId: session.id, prepayerId });
+      return true;
+    } catch (err) {
+      toast.add({
+        type: 'error',
+        title: `Không lưu được người đã thanh toán trước: ${errorMessage(err)}`,
+        priority: 'high',
+      });
+      return false;
+    }
+  }
+
   async function removeSession(session: TSession): Promise<void> {
     if (!session.id) return;
     const ok = await confirm({
@@ -162,6 +184,7 @@ export function useHistoryPage() {
     refresh,
     setPayment,
     markAllPaid,
+    updateSessionPrepayer,
     removeSession,
   };
 }

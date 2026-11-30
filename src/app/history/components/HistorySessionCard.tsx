@@ -26,11 +26,14 @@ import {
   Mars,
   Trash2,
   Venus,
+  Wallet,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { sessionDateParts } from '../utils/month';
 import { formatPaidAt, getPaymentSummary, type TPaymentSummary } from '../utils/payment';
+import { prepayerOf } from '../utils/prepayer';
 import HistoryPaymentControl from './HistoryPaymentControl';
+import { HistoryPrepayerEditor } from './HistoryPrepayerEditor';
 
 interface HistorySessionCardProps {
   bill: TSession;
@@ -44,6 +47,8 @@ interface HistorySessionCardProps {
   onSetPayment: (playerId: string, paid: boolean) => void;
   /** Đánh dấu mọi người còn lại là đã chuyển (chuyển khoản). */
   onMarkAllPaid: () => void;
+  /** Sửa người đã thanh toán trước, `null` = "Chưa ghi nhận". */
+  onSetPrepayer: (prepayerId: string | null) => void;
 }
 
 /** Thẻ 1 buổi chơi trong lịch sử: tóm tắt khi đóng, chi phí + từng người + thao tác khi mở. */
@@ -57,6 +62,7 @@ export default function HistorySessionCard({
   onDelete,
   onSetPayment,
   onMarkAllPaid,
+  onSetPrepayer,
 }: HistorySessionCardProps) {
   const { ability } = useAuth();
   const females: TSessionPlayer[] = bill.session_players.filter((p) => p.gender === 'FEMALE');
@@ -66,6 +72,7 @@ export default function HistorySessionCard({
   const canMarkPayment: boolean = ability.can('payment:mark', AppSubjects);
   const canWriteSession: boolean = ability.can('session:write', AppSubjects);
   const paymentDisabled: boolean = !cloudOnline || !canMarkPayment;
+  const prepayer: TSessionPlayer | null = prepayerOf(bill);
 
   return (
     <Card className="py-0 transition-colors hover:border-emerald-300">
@@ -100,6 +107,18 @@ export default function HistorySessionCard({
             <p className="text-[11px] text-muted-foreground">
               Trần nữ {formatVND(bill.female_cap)} · Lưu lúc {formatDateTimeVN(bill.created_at)}
             </p>
+
+            <div className="flex flex-col gap-1 rounded-lg border border-gray-200 px-3 py-2">
+              <span className="text-xs text-gray-700">Người đã thanh toán trước (tiền sân và tiền cầu)</span>
+              <div className="flex items-center gap-2">
+                <span className="min-w-0 flex-1 text-sm font-medium wrap-break-word text-gray-900">
+                  {prepayer?.name ?? 'Chưa ghi nhận'}
+                </span>
+                <div className="shrink-0">
+                  <HistoryPrepayerEditor bill={bill} cloudOnline={cloudOnline} onConfirm={onSetPrepayer} />
+                </div>
+              </div>
+            </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <PlayerColumn
@@ -295,6 +314,7 @@ function PlayerColumn({ gender, players, bill, paymentDisabled, onSetPayment }: 
       <ul className="divide-y rounded-lg border">
         {players.map((player: TSessionPlayer) => {
           const isPaid: boolean = !isNull(player.paid_method);
+          const isPrepayer: boolean = player.player_id === bill.prepayer_id;
 
           return (
             <li key={player.player_id} className="flex items-center gap-2 px-2.5 py-2 text-sm">
@@ -325,10 +345,20 @@ function PlayerColumn({ gender, players, bill, paymentDisabled, onSetPayment }: 
                     </span>
                   )}
                 </div>
-                {player.water_credit > 0 && (
-                  <span className={cn('text-xs', isPaid ? 'text-gray-400' : 'text-amber-600')}>
-                    ứng nước {formatVND(player.water_credit)}
-                  </span>
+                {(isPrepayer || player.water_credit > 0) && (
+                  <div className="flex flex-wrap items-center gap-1">
+                    {isPrepayer && (
+                      <span className="flex shrink-0 items-center gap-0.5 rounded border border-emerald-200 bg-emerald-50 px-1.5 text-[10px] font-semibold text-emerald-800">
+                        <Wallet className="size-3" aria-hidden />
+                        Đã trả trước
+                      </span>
+                    )}
+                    {player.water_credit > 0 && (
+                      <span className={cn('text-xs', isPaid ? 'text-gray-400' : 'text-amber-600')}>
+                        ứng nước {formatVND(player.water_credit)}
+                      </span>
+                    )}
+                  </div>
                 )}
                 {!player.drinks_water && bill.water_fee > 0 && <span className="text-xs text-muted-foreground">không nước</span>}
                 {isPaid && player.paid_at && (

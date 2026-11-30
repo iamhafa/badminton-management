@@ -7,7 +7,7 @@ import { describePayable, formatVND } from '@/utils/format';
 import { countPlayers, sumRoundedPayable } from '@/utils/session';
 import { cn } from 'cn';
 import { isUndefined } from 'lodash';
-import { CalendarDays, Clock, LoaderCircle, MapPin, Save, UsersRound } from 'lucide-react';
+import { CalendarDays, Clock, LoaderCircle, MapPin, Save, UsersRound, Wallet } from 'lucide-react';
 import { useBoolean } from 'usehooks-ts';
 
 interface CalculatorBillSummaryCardProps {
@@ -176,7 +176,7 @@ export default function CalculatorBillSummaryCard({
               <ul className="max-h-120 divide-y divide-gray-100 overflow-y-auto pr-1">
                 {players.map((p) => (
                   <li key={p.player_id} className="flex items-center justify-between py-2 text-sm">
-                    <div className="flex items-center gap-1.5 min-w-0 pr-2">
+                    <div className="flex flex-wrap items-center gap-1.5 min-w-0 pr-2">
                       <span className="font-semibold text-gray-900 truncate">{p.name}</span>
                       <RoleBadge name={p.role} color={p.role_color} icon={p.role_icon} />
                       <span
@@ -202,6 +202,12 @@ export default function CalculatorBillSummaryCard({
                       {!p.drinks_water && bill.water_fee > 0 && (
                         <span className="shrink-0 rounded bg-gray-100 px-1.5 py-0.2 text-[10px] font-medium text-gray-500">
                           K.nước
+                        </span>
+                      )}
+                      {p.player_id === bill.prepayer_id && (
+                        <span className="flex shrink-0 items-center gap-0.5 rounded border border-emerald-200 bg-emerald-50 px-1.5 text-[10px] font-semibold text-emerald-800">
+                          <Wallet className="size-3" aria-hidden />
+                          Đã trả trước
                         </span>
                       )}
                       {p.water_credit > 0 && (

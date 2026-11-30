@@ -1,16 +1,16 @@
 'use client';
 
-import RoleBadge, { GenderTag } from '@/components/common/RoleBadge';
+import RoleBadge from '@/components/common/RoleBadge';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
-import type { Gender, TMember, TParticipant } from '@/types/player.type';
+import type { Gender, GuestSource, TMember, TParticipant } from '@/types/player.type';
 import type { TRole } from '@/types/role.type';
 import { cn } from 'cn';
-import { Edit3, GlassWater, Mars, Megaphone, UserPlus, Users, Venus, X } from 'lucide-react';
+import { Edit3, GlassWater, Mars, UserPlus, Users, Venus } from 'lucide-react';
 import { useMemo } from 'react';
+import type { TPrepayerResolution } from '../utils/prepayer';
+import CalculatorGuestCard from './CalculatorGuestCard';
 import CalculatorGuestForm from './CalculatorGuestForm';
-
-export { GenderTag };
+import { CalculatorPrepayerPicker } from './CalculatorPrepayerPicker';
 
 const NO_IDS: string[] = [];
 
@@ -29,11 +29,13 @@ interface CalculatorParticipantSelectorProps {
   onSelectAll: () => void;
   onClearAll: () => void;
   guests: TParticipant[];
-  onAddGuest: (name: string, gender: Gender) => void;
+  onAddGuest: (name: string, gender: Gender, source: GuestSource) => void;
   onToggleGuestSource?: (id: string) => void;
   onUpdateGuest: (id: string, patch: Partial<Pick<TParticipant, 'name' | 'gender' | 'guest_source'>>) => void;
   onRemoveGuest: (id: string) => void;
   onNavigateRoster?: () => void;
+  prepayer: TPrepayerResolution;
+  onSelectPrepayer: (memberId: string) => void;
 }
 
 export default function CalculatorParticipantSelector({
@@ -56,6 +58,8 @@ export default function CalculatorParticipantSelector({
   onUpdateGuest,
   onRemoveGuest,
   onNavigateRoster,
+  prepayer,
+  onSelectPrepayer,
 }: CalculatorParticipantSelectorProps) {
   const selected = useMemo(() => new Set(selectedIds), [selectedIds]);
   const rolesById = useMemo(() => new Map(roles.map((r) => [r.id, r])), [roles]);
@@ -193,7 +197,7 @@ export default function CalculatorParticipantSelector({
                         )}
                       >
                         <GlassWater className="size-3" />
-                        <span>{drinksWater ? 'Nước' : 'K.nước'}</span>
+                        <span>Nước</span>
                       </button>
                     )}
                     <span
@@ -213,110 +217,47 @@ export default function CalculatorParticipantSelector({
         )}
       </div>
 
+      {groupId && !rosterLoading && roster.length > 0 && (
+        <CalculatorPrepayerPicker
+          roster={roster}
+          rolesById={rolesById}
+          selectedIds={selectedIds}
+          prepayer={prepayer}
+          onSelect={onSelectPrepayer}
+        />
+      )}
+
       {/* Tuyển người chơi vãng lai hôm nay */}
       <div className="rounded-xl border border-[#fed7aa] bg-[#fffaf0] p-3.5 sm:p-4 flex flex-col gap-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
             <UserPlus className="size-4 text-[#ea580c] shrink-0" />
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#c2410c]">
-              TUYỂN NGƯỜI CHƠI VÃNG LAI HÔM NAY
-            </span>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#c2410c]">NGƯỜI CHƠI VÃNG LAI</span>
           </div>
           {guests.length > 0 ? (
-            <span className="rounded-md border border-[#fed7aa] bg-[#ffedd5] px-2 py-0.5 text-[11px] font-bold text-[#c2410c]">
+            <span className="shrink-0 whitespace-nowrap rounded-md border border-[#fed7aa] bg-[#ffedd5] px-2 py-0.5 text-[11px] font-bold text-[#c2410c]">
               {guests.length} vãng lai
             </span>
           ) : null}
         </div>
-        <p className="text-[11px] text-gray-500 -mt-1">
-          Vãng lai được tính phí theo giới tính (Nam hoặc Nữ) giống hệt thành viên cố định
-        </p>
+        <p className="text-[11px] text-gray-500 -mt-1">Tính tiền theo giới tính, như thành viên cố định.</p>
 
         <CalculatorGuestForm onAdd={onAddGuest} disabled={!groupId} />
 
-        {/* Guest List Chips */}
         {guests.length > 0 ? (
-          <div className="flex flex-wrap gap-2 pt-1">
-            {guests.map((guest) => {
-              const isMale = guest.gender === 'MALE';
-              const drinksWater = !noWaterIds.includes(guest.id);
-              return (
-                <div
-                  key={guest.id}
-                  className="flex items-center gap-2 rounded-lg border border-amber-200/90 bg-white px-2.5 py-1.5 shadow-2xs"
-                >
-                  <button
-                    type="button"
-                    onClick={() => onToggleGuestSource?.(guest.id)}
-                    title={
-                      guest.guest_source === 'FACEBOOK'
-                        ? 'Khách tuyển từ Facebook (Click để đổi thành Bạn bè)'
-                        : 'Khách bạn bè/người quen (Click để đổi thành Tuyển FB)'
-                    }
-                    className={cn(
-                      'flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-extrabold uppercase transition-all border cursor-pointer select-none',
-                      guest.guest_source === 'FACEBOOK'
-                        ? 'bg-[#1877f2] text-white border-[#166fe5] hover:bg-[#166fe5] shadow-2xs'
-                        : 'bg-[#ffedd5] text-[#c2410c] border-[#fed7aa] hover:bg-[#fed7aa]',
-                    )}
-                  >
-                    {guest.guest_source === 'FACEBOOK' ? (
-                      <>
-                        <Megaphone className="size-3" />
-                        Tuyển FB
-                      </>
-                    ) : (
-                      <>
-                        <Users className="size-3" />
-                        Bạn bè
-                      </>
-                    )}
-                  </button>
-                  <Input
-                    value={guest.name}
-                    onChange={(e) => onUpdateGuest(guest.id, { name: e.target.value })}
-                    className="h-6 w-24 border-0 p-0 text-xs font-bold text-gray-800 shadow-none focus-visible:ring-0"
-                  />
-                  {onToggleWater && (
-                    <button
-                      type="button"
-                      onClick={() => onToggleWater(guest.id)}
-                      title={
-                        drinksWater
-                          ? 'Đang tính tiền nước (bấm để miễn tiền nước)'
-                          : 'Không tính tiền nước (bấm để tính tiền nước)'
-                      }
-                      className={cn(
-                        'flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold border transition-all',
-                        drinksWater
-                          ? 'bg-sky-50 text-sky-700 border-sky-200 hover:bg-sky-100 shadow-2xs'
-                          : 'bg-gray-100 text-gray-400 border-dashed border-gray-300 hover:bg-gray-200 line-through',
-                      )}
-                    >
-                      <GlassWater className="size-2.5" />
-                      <span>{drinksWater ? 'Nước' : 'K.nước'}</span>
-                    </button>
-                  )}
-                  <span
-                    className={cn(
-                      'flex shrink-0 items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] font-bold',
-                      isMale ? 'bg-[#e0f2fe] text-[#0284c7]' : 'bg-[#fce7f3] text-[#db2777]',
-                    )}
-                  >
-                    {isMale ? <Mars className="size-2.5" /> : <Venus className="size-2.5" />}
-                    {isMale ? 'Nam' : 'Nữ'}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => onRemoveGuest(guest.id)}
-                    className="flex size-4 items-center justify-center rounded-full text-gray-400 hover:bg-gray-100 hover:text-red-500 transition-colors"
-                    title="Xóa"
-                  >
-                    <X className="size-3" />
-                  </button>
-                </div>
-              );
-            })}
+          <div className="grid grid-cols-1 gap-2.5 pt-1 sm:grid-cols-2">
+            {guests.map((guest, index) => (
+              <CalculatorGuestCard
+                key={guest.id}
+                guest={guest}
+                index={index + 1}
+                drinksWater={!noWaterIds.includes(guest.id)}
+                onToggleSource={onToggleGuestSource ? () => onToggleGuestSource(guest.id) : undefined}
+                onToggleWater={onToggleWater ? () => onToggleWater(guest.id) : undefined}
+                onRename={(name) => onUpdateGuest(guest.id, { name })}
+                onRemove={() => onRemoveGuest(guest.id)}
+              />
+            ))}
           </div>
         ) : null}
       </div>

@@ -10,15 +10,18 @@ import { useQueryShuttlecocks } from '@/hook/use-query-shuttlecock';
 import { confirm } from '@/store/confirm.store';
 import { ConnectionState, useConnectionStore } from '@/store/connection.store';
 import type { TGroup } from '@/types/group.type';
+import type { TParticipant } from '@/types/player.type';
 import type { TSessionDraft, TSessionInput } from '@/types/session.type';
 import { errorMessage } from '@/utils/error';
 import { useRouter } from 'next/navigation';
-import { useMemo, useState } from 'react';
+import { isEmpty } from 'lodash';
+import { useMemo, useRef, useState } from 'react';
 import { useIsClient } from 'usehooks-ts';
 import CalculatorBillSummaryCard from './components/CalculatorBillSummaryCard';
 import CalculatorParticipantSelector from './components/CalculatorParticipantSelector';
 import CalculatorSessionCostForm from './components/CalculatorSessionCostForm';
 import { useCalculator } from './hook/use-calculator';
+import { isPrepayerBlockingSave } from './utils/prepayer';
 
 export default function CalculatorPage() {
   const router = useRouter();
@@ -33,6 +36,8 @@ export default function CalculatorPage() {
   const loading: boolean = loadingGroups || loadingCourts || loadingShuttlecocks || loadingRoles;
 
   const [selectedGroupId, setSelectedGroupId] = useState<string>('');
+  // Toast "Hoàn tác" của các lần xoá vãng lai còn hiện: đóng khi đổi nhóm hoặc lưu để không khôi phục nhầm.
+  const undoToastIds = useRef<string[]>([]);
 
   const selectedGroup: TGroup | undefined = useMemo(
     () => groups.find((group: TGroup) => group.id === selectedGroupId),
@@ -56,7 +61,10 @@ export default function CalculatorPage() {
     toggleGuestSource,
     updateGuest,
     removeGuest,
+    restoreGuest,
     bill,
+    prepayer,
+    selectPrepayer,
     counts,
     reset,
     waterEnabled,
@@ -74,7 +82,36 @@ export default function CalculatorPage() {
       });
       if (!ok) return;
     }
+    closeUndoToasts();
     setSelectedGroupId(groupId);
+  }
+
+  function closeUndoToasts(): void {
+    undoToastIds.current.forEach((id: string) => toast.close(id));
+    undoToastIds.current = [];
+  }
+
+  function handleRemoveGuest(id: string): void {
+    const index: number = guests.findIndex((g: TParticipant) => g.id === id);
+    if (index < 0) return;
+    const guest: TParticipant = guests[index];
+    const drinksWater: boolean = !noWaterIds.includes(id);
+    removeGuest(id);
+    const label: string = isEmpty(guest.name.trim()) ? 'vãng lai' : guest.name;
+    const toastId: string = toast.add({
+      title: `Đã xoá ${label}`,
+      actionProps: {
+        children: 'Hoàn tác',
+        onClick: () => {
+          restoreGuest(guest, index, drinksWater);
+          toast.close(toastId);
+        },
+      },
+      onClose: () => {
+        undoToastIds.current = undoToastIds.current.filter((x: string) => x !== toastId);
+      },
+    });
+    undoToastIds.current = [...undoToastIds.current, toastId];
   }
 
   async function handleSaveSession(draft: TSessionDraft): Promise<void> {
@@ -85,6 +122,7 @@ export default function CalculatorPage() {
     try {
       await saveSession(draft);
       toast.add({ type: 'success', title: 'Đã lưu buổi chơi vào Lịch sử' });
+      closeUndoToasts();
       reset();
     } catch (err) {
       toast.add({
@@ -101,9 +139,13 @@ export default function CalculatorPage() {
       ? 'Chọn sân chơi trước khi lưu'
       : !bill.shuttlecock_id
         ? 'Chọn loại cầu trước khi lưu'
-        : waterEnabled && bill.water_fee <= 0
-          ? 'Nhập số tiền nước trước khi lưu'
-          : '';
+        : isPrepayerBlockingSave(prepayer)
+          ? 'Trưởng nhóm không có trong danh sách hôm nay. Bấm Đổi để chọn người trả.'
+          : guests.some((g: TParticipant) => isEmpty(g.name.trim()))
+            ? 'Nhập tên cho tất cả người vãng lai trước khi lưu'
+            : waterEnabled && bill.water_fee <= 0
+              ? 'Nhập số tiền nước trước khi lưu'
+              : '';
 
   if (!hydrated || !input.iso_date) {
     return <LoadingState />;
@@ -137,11 +179,13 @@ export default function CalculatorPage() {
           onToggleWater={waterEnabled ? toggleWater : undefined}
           onSelectAll={selectAllMembers}
           onClearAll={clearAllMembers}
+          prepayer={prepayer}
+          onSelectPrepayer={selectPrepayer}
           guests={guests}
           onAddGuest={addGuest}
           onToggleGuestSource={toggleGuestSource}
           onUpdateGuest={updateGuest}
-          onRemoveGuest={removeGuest}
+          onRemoveGuest={handleRemoveGuest}
           onNavigateRoster={() =>
             selectedGroupId ? router.push(`/settings/groups/${selectedGroupId}`) : router.push('/settings/groups')
           }

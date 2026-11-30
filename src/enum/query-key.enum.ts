@@ -13,6 +13,8 @@ export enum EQueryKey {
   SESSIONS_UNSETTLED = 'sessions-unsettled',
   /** `[SESSIONS, SESSIONS_UPDATE_PAYMENTS]`: mutation key của lần đánh dấu chuyển tiền. */
   SESSIONS_UPDATE_PAYMENTS = 'sessions-update-payments',
+  /** `[SESSIONS, SESSIONS_UPDATE_PREPAYER]`: mutation key của lần đổi người trả trước tiền sân. */
+  SESSIONS_UPDATE_PREPAYER = 'sessions-update-prepayer',
   /** `[SESSIONS, SESSIONS_MONTH, 'yyyy-MM']`: các buổi chơi của 1 tháng (màn hình Thống kê). */
   SESSIONS_MONTH = 'sessions-month',
 }

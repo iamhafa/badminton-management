@@ -106,6 +106,34 @@ export function useMutateUpdatePayments() {
   });
 }
 
+export type TUpdatePrepayerInput = {
+  sessionId: string;
+  /** `null` = "Chưa ghi nhận". */
+  prepayerId: string | null;
+};
+
+/**
+ * Sửa người đã thanh toán trước (tiền sân và tiền cầu) của 1 buổi. Giao diện đổi ngay (optimistic) ở mọi danh sách
+ * lịch sử, lỗi thì trả lại như cũ (giống useMutateUpdatePayments). Không đổi cột khác hay người chơi, nên không cần
+ * tải lại danh sách chưa thu đủ.
+ */
+export function useMutateUpdateSessionPrepayer() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationKey: [EQueryKey.SESSIONS, EQueryKey.SESSIONS_UPDATE_PREPAYER],
+    mutationFn: ({ sessionId, prepayerId }: TUpdatePrepayerInput) => SessionApi.updatePrepayer(sessionId, prepayerId),
+    onMutate: async ({ sessionId, prepayerId }: TUpdatePrepayerInput) => {
+      const previous = await snapshotSessions(queryClient);
+      queryClient.setQueriesData<TSession[]>({ queryKey: [EQueryKey.SESSIONS] }, (prev) =>
+        prev?.map((s) => (s.id !== sessionId ? s : { ...s, prepayer_id: prepayerId })),
+      );
+      return { previous };
+    },
+    onError: (_err, _input, context) => restoreSessions(queryClient, context?.previous),
+  });
+}
+
 /** Xóa 1 buổi chơi. Bỏ khỏi mọi danh sách lịch sử ngay (optimistic), lỗi thì trả lại như cũ. */
 export function useMutateDeleteSession() {
   const queryClient = useQueryClient();

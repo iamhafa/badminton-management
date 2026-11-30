@@ -278,6 +278,7 @@ export type Database = {
           hours_played: number;
           id: string;
           iso_date: string;
+          prepayer_id: string | null;
           rounded_female_unit: number;
           rounded_male_unit: number;
           shuttle_brand: string;
@@ -303,6 +304,7 @@ export type Database = {
           hours_played?: number;
           id?: string;
           iso_date: string;
+          prepayer_id?: string | null;
           rounded_female_unit?: number;
           rounded_male_unit?: number;
           shuttle_brand?: string;
@@ -328,6 +330,7 @@ export type Database = {
           hours_played?: number;
           id?: string;
           iso_date?: string;
+          prepayer_id?: string | null;
           rounded_female_unit?: number;
           rounded_male_unit?: number;
           shuttle_brand?: string;
@@ -408,6 +411,10 @@ export type Database = {
         Returns: string;
       };
       set_default_shuttlecock: { Args: { p_id: string }; Returns: undefined };
+      update_session_prepayer: {
+        Args: { p_prepayer_id: string; p_session_id: string };
+        Returns: undefined;
+      };
     };
     Enums: {
       [_ in never]: never;

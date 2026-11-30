@@ -29,6 +29,7 @@ export default function HistoryPage() {
     refresh,
     setPayment,
     markAllPaid,
+    updateSessionPrepayer,
     removeSession,
   } = useHistoryPage();
 
@@ -109,6 +110,7 @@ export default function HistoryPage() {
                       onDelete={() => void removeSession(bill)}
                       onSetPayment={(playerId, paid) => void setPayment(bill, playerId, paid)}
                       onMarkAllPaid={() => void markAllPaid(bill)}
+                      onSetPrepayer={(id) => void updateSessionPrepayer(bill, id)}
                     />
                   </li>
                 ))}

@@ -8,9 +8,10 @@ import type { TSessionDraft, TSessionInput } from '@/types/session.type';
 import type { TShuttlecock } from '@/types/shuttlecock.type';
 import { todayIso } from '@/utils/date';
 import { countPlayers } from '@/utils/session';
-import { isNull } from 'lodash';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { calculateBill } from '../utils/calculate-bill';
+import { clamp, isNull } from 'lodash';
+import { effectivePrepayerId, resolvePayerId, resolvePrepayer } from '../utils/prepayer';
 
 const DEFAULT_INPUT: Omit<TSessionInput, 'iso_date'> = {
   group_id: null,
@@ -24,6 +25,7 @@ const DEFAULT_INPUT: Omit<TSessionInput, 'iso_date'> = {
   water_fee: 0,
   water_payer_id: null,
   female_cap: 50000,
+  prepayer_id: null,
 };
 
 /** Loại cầu mặc định: loại được đánh dấu, hoặc loại đầu tiên. */
@@ -70,6 +72,7 @@ export function useCalculator(group: TGroup | undefined, courts: TCourt[], shutt
       shuttle_brand: defaultShuttle?.name ?? '',
       tube_price: defaultShuttle?.tube_price ?? 0,
       water_payer_id: null,
+      prepayer_id: null,
     }));
   } else if (!group && appliedGroupId !== '') {
     // Khi bỏ chọn nhóm về rỗng
@@ -86,6 +89,7 @@ export function useCalculator(group: TGroup | undefined, courts: TCourt[], shutt
       shuttle_brand: '',
       tube_price: 0,
       water_payer_id: null,
+      prepayer_id: null,
     }));
   }
 
@@ -162,13 +166,13 @@ export function useCalculator(group: TGroup | undefined, courts: TCourt[], shutt
     setSelectedIds([]);
   }, []);
 
-  const addGuest = useCallback((name: string, gender: Gender) => {
+  const addGuest = useCallback((name: string, gender: Gender, source: GuestSource) => {
     const newGuest: TParticipant = {
       id: `guest_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
       name,
       gender,
       type: 'GUEST',
-      guest_source: 'FRIEND',
+      guest_source: source,
       role: null,
       role_color: null,
       role_icon: null,
@@ -194,6 +198,19 @@ export function useCalculator(group: TGroup | undefined, courts: TCourt[], shutt
   const removeGuest = useCallback((id: string) => {
     setGuests((prev) => prev.filter((g) => g.id !== id));
     setNoWaterIds((prev) => prev.filter((x) => x !== id));
+  }, []);
+
+  /** Hoàn tác xoá vãng lai: chèn lại đúng vị trí cũ (cùng `id`) và khôi phục trạng thái tính tiền nước. */
+  const restoreGuest = useCallback((guest: TParticipant, index: number, drinksWater: boolean) => {
+    setGuests((prev) => {
+      if (prev.some((g) => g.id === guest.id)) return prev;
+      const position = clamp(index, 0, prev.length);
+      return [...prev.slice(0, position), guest, ...prev.slice(position)];
+    });
+    setNoWaterIds((prev) => {
+      const withoutGuest = prev.filter((x) => x !== guest.id);
+      return drinksWater ? withoutGuest : [...withoutGuest, guest.id];
+    });
   }, []);
 
   const participants = useMemo<TParticipant[]>(() => {
@@ -222,24 +239,39 @@ export function useCalculator(group: TGroup | undefined, courts: TCourt[], shutt
     return [...fromRoster, ...guestList];
   }, [roster, rolesById, selectedIds, guests, noWaterIds]);
 
-  // Người mua nước: giữ lựa chọn nếu người đó còn trong danh sách, ngược lại mặc định là Trưởng nhóm
-  // (hoặc người giữ vai trò đầu tiên) hoặc người chơi đầu tiên. Tính ngay khi render nên không cần effect.
-  const defaultPayerId =
-    (participants.find((p) => p.role === 'Trưởng nhóm') ?? participants.find((p) => !isNull(p.role)) ?? participants[0])?.id ??
-    null;
-  const waterPayerId = !waterEnabled
-    ? null
-    : participants.some((p) => p.id === input.water_payer_id)
-      ? input.water_payer_id
-      : defaultPayerId;
+  // Lựa chọn thủ công của người trả sân & cầu bị bỏ tích: xóa lựa chọn để rơi về Default_Prepayer.
+  // Điều chỉnh state ngay trong lúc render (giống cách bỏ chọn sân/cầu đã bị xóa).
+  if (!isNull(input.prepayer_id) && !participants.some((p) => p.id === input.prepayer_id)) {
+    setInput((prev) => ({ ...prev, prepayer_id: null }));
+  }
+
+  // Người mua nước: giữ lựa chọn nếu người đó còn trong danh sách, ngược lại mặc định là
+  // Trưởng nhóm (hoặc người giữ vai trò đầu tiên) hoặc người chơi đầu tiên. Tính ngay khi render nên không cần effect.
+  const waterPayerId = waterEnabled ? resolvePayerId(input.water_payer_id, participants) : null;
+  // Người trả sân & cầu không phụ thuộc công tắc tiền nước.
+  const prepayer = useMemo(
+    () => resolvePrepayer(input.prepayer_id, roster, rolesById, participants),
+    [input.prepayer_id, roster, rolesById, participants],
+  );
+  const prepayerId = effectivePrepayerId(prepayer);
+
+  const selectPrepayer = useCallback((memberId: string) => {
+    setInput((prev) => ({ ...prev, prepayer_id: memberId }));
+  }, []);
+
   // Tắt tiền nước: tiền nước bằng 0 (số đã nhập vẫn được giữ trong `input` để bật lại thì còn).
   const effectiveInput = useMemo<TSessionInput>(
-    () => ({ ...input, water_fee: waterEnabled ? input.water_fee : 0, water_payer_id: waterPayerId }),
-    [input, waterEnabled, waterPayerId],
+    () => ({
+      ...input,
+      water_fee: waterEnabled ? input.water_fee : 0,
+      water_payer_id: waterPayerId,
+      prepayer_id: prepayerId,
+    }),
+    [input, waterEnabled, waterPayerId, prepayerId],
   );
 
-  const courtName = courts.find((c) => c.id === input.court_id)?.name ?? '';
-  const groupName = group?.name ?? '';
+  const courtName: string = courts.find((c) => c.id === input.court_id)?.name ?? '';
+  const groupName: string = group?.name ?? '';
 
   // Tên loại cầu luôn lấy từ danh mục, nên đổi tên loại cầu ở Cài đặt sẽ cập nhật theo.
   const shuttleBrand = shuttlecocks.find((s) => s.id === input.shuttlecock_id)?.name ?? '';
@@ -267,6 +299,8 @@ export function useCalculator(group: TGroup | undefined, courts: TCourt[], shutt
     participants,
     hasSelection,
     bill,
+    prepayer,
+    selectPrepayer,
     counts,
     reset,
     waterEnabled,
@@ -278,5 +312,6 @@ export function useCalculator(group: TGroup | undefined, courts: TCourt[], shutt
     toggleGuestSource,
     updateGuest,
     removeGuest,
+    restoreGuest,
   };
 }
