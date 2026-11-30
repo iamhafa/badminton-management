@@ -1,10 +1,12 @@
 'use client';
 
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import type { Gender, GuestSource } from '@/types/player.type';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { cn } from 'cn';
-import { Mars, Plus, Venus } from 'lucide-react';
+import { Mars, Plus, Users, Venus } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useId } from 'react';
 import { Controller, useForm } from 'react-hook-form';
@@ -22,22 +24,37 @@ interface SegmentOption<T extends string> {
 }
 
 const GENDER_OPTIONS: SegmentOption<Gender>[] = [
-  { value: 'MALE', label: 'Nam', icon: <Mars className="size-3.5" />, activeClassName: 'bg-[#e0f2fe] text-[#0369a1]' },
+  {
+    value: 'MALE',
+    label: 'Nam',
+    icon: <Mars className="size-3.5" aria-hidden="true" />,
+    activeClassName: 'aria-pressed:bg-[#e0f2fe] aria-pressed:text-[#0369a1] aria-pressed:hover:bg-[#bae6fd]',
+  },
   {
     value: 'FEMALE',
     label: 'Nữ',
-    icon: <Venus className="size-3.5" />,
-    activeClassName: 'bg-[#fce7f3] text-[#be185d]',
+    icon: <Venus className="size-3.5" aria-hidden="true" />,
+    activeClassName: 'aria-pressed:bg-[#fce7f3] aria-pressed:text-[#be185d] aria-pressed:hover:bg-[#fbcfe8]',
   },
 ];
 
 const SOURCE_OPTIONS: SegmentOption<GuestSource>[] = [
-  { value: 'FRIEND', label: 'Bạn bè', title: 'Bạn bè, người quen', activeClassName: 'bg-[#ffedd5] text-[#9a3412]' },
-  { value: 'FACEBOOK', label: 'Facebook', title: 'Tuyển từ Facebook', activeClassName: 'bg-[#1877f2] text-white' },
+  {
+    value: 'FRIEND',
+    label: 'Bạn bè',
+    title: 'Bạn bè, người quen',
+    icon: <Users className="size-3.5" aria-hidden="true" />,
+    activeClassName: 'aria-pressed:bg-[#ffedd5] aria-pressed:text-[#9a3412] aria-pressed:hover:bg-[#fed7aa]',
+  },
+  {
+    value: 'FACEBOOK',
+    label: 'Facebook',
+    title: 'Tuyển từ Facebook',
+    activeClassName: 'aria-pressed:bg-[#1877f2] aria-pressed:text-white aria-pressed:hover:bg-[#166fe5]',
+  },
 ];
 
 interface SegmentedRadioProps<T extends string> {
-  name: string;
   label: string;
   options: SegmentOption<T>[];
   value: T;
@@ -45,45 +62,45 @@ interface SegmentedRadioProps<T extends string> {
   disabled?: boolean;
 }
 
-/** Nhóm radio gốc hiển thị dạng segmented: phím mũi tên đổi lựa chọn, Tab vào/ra nhóm. */
-function SegmentedRadio<T extends string>({ name, label, options, value, onChange, disabled }: SegmentedRadioProps<T>) {
+/** Nhóm nút chọn shadcn ToggleGroup: phím mũi tên đổi lựa chọn, Tab vào/ra nhóm. */
+function SegmentedRadio<T extends string>({ label, options, value, onChange, disabled }: SegmentedRadioProps<T>) {
   return (
-    <div
-      role="radiogroup"
+    <ToggleGroup
+      variant="outline"
+      spacing={0}
       aria-label={label}
-      className={cn(
-        'inline-flex h-10 shrink-0 overflow-hidden rounded-lg border bg-white',
-        disabled ? 'border-gray-200' : 'border-[#fed7aa]',
-      )}
+      value={[value]}
+      onValueChange={(next: string[]) => {
+        if (next.length > 0) onChange(next[0] as T);
+      }}
+      disabled={disabled}
+      className="w-full sm:w-fit"
     >
-      {options.map((option) => {
-        const active = option.value === value;
+      {options.map((option: SegmentOption<T>) => {
+        const active: boolean = option.value === value;
+
         return (
-          <label
+          <ToggleGroupItem
             key={option.value}
+            value={option.value}
             title={option.title}
             className={cn(
-              'flex items-center gap-1 px-3 text-xs font-semibold transition-colors has-[:focus-visible]:z-10 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[#c2410c] has-[:focus-visible]:ring-inset',
+              'h-11 flex-1 gap-1.5 border-[#fed7aa] bg-white px-3 text-xs font-semibold sm:h-10 sm:flex-initial',
               disabled
-                ? cn('cursor-not-allowed', active ? 'bg-gray-100 text-gray-600' : 'text-gray-400')
-                : cn('cursor-pointer', active ? option.activeClassName : 'text-gray-500 hover:bg-gray-50'),
+                ? active
+                  ? 'border-gray-200 aria-pressed:bg-gray-100 aria-pressed:text-gray-600'
+                  : 'border-gray-200 text-gray-400'
+                : active
+                  ? option.activeClassName
+                  : 'text-gray-600 hover:bg-gray-50',
             )}
           >
-            <input
-              type="radio"
-              name={name}
-              value={option.value}
-              checked={active}
-              disabled={disabled}
-              onChange={() => onChange(option.value)}
-              className="sr-only"
-            />
             {option.icon}
             {option.label}
-          </label>
+          </ToggleGroupItem>
         );
       })}
-    </div>
+    </ToggleGroup>
   );
 }
 
@@ -94,8 +111,7 @@ interface CalculatorGuestFormProps {
 
 /** Form thêm người chơi vãng lai: bắt buộc nhập tên. Giới tính và nguồn được giữ lại sau khi thêm. */
 export default function CalculatorGuestForm({ onAdd, disabled }: CalculatorGuestFormProps) {
-  const hintId = useId();
-  const radioName = useId();
+  const uid: string = useId();
   const {
     control,
     handleSubmit,
@@ -117,8 +133,8 @@ export default function CalculatorGuestForm({ onAdd, disabled }: CalculatorGuest
   });
 
   // Chỉ nhắc khi người dùng đã chạm vào ô tên (gõ rồi xoá, rời ô, hoặc bấm Enter khi rỗng)
-  const showNameHint = !disabled && !isValid && (!!errors.name || !!touchedFields.name);
-  const describedBy = disabled || showNameHint ? hintId : undefined;
+  const showNameHint: boolean = !disabled && !isValid && (!!errors.name || !!touchedFields.name);
+  const describedBy = disabled || showNameHint ? `${uid}-hint` : undefined;
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-2">
@@ -141,23 +157,24 @@ export default function CalculatorGuestForm({ onAdd, disabled }: CalculatorGuest
           )}
         />
         {disabled ? (
-          <p id={hintId} className="px-0.5 text-xs font-medium text-gray-600">
+          <p id={`${uid}-hint`} className="px-0.5 text-xs font-medium text-gray-600">
             Chọn nhóm ở Bước 1 trước khi thêm vãng lai
           </p>
-        ) : showNameHint ? (
-          <p id={hintId} className="px-0.5 text-xs font-medium text-red-600">
-            Nhập tên vãng lai trước khi thêm
-          </p>
-        ) : null}
+        ) : (
+          showNameHint && (
+            <p id={`${uid}-hint`} className="px-0.5 text-xs font-medium text-red-600">
+              Nhập tên vãng lai trước khi thêm
+            </p>
+          )
+        )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
         <Controller
           control={control}
           name="gender"
           render={({ field }) => (
             <SegmentedRadio
-              name={`${radioName}-gender`}
               label="Giới tính vãng lai"
               options={GENDER_OPTIONS}
               value={field.value}
@@ -171,7 +188,6 @@ export default function CalculatorGuestForm({ onAdd, disabled }: CalculatorGuest
           name="guest_source"
           render={({ field }) => (
             <SegmentedRadio
-              name={`${radioName}-source`}
               label="Nguồn vãng lai"
               options={SOURCE_OPTIONS}
               value={field.value}
@@ -180,14 +196,14 @@ export default function CalculatorGuestForm({ onAdd, disabled }: CalculatorGuest
             />
           )}
         />
-        <button
+        <Button
           type="submit"
           disabled={disabled || !isValid}
-          className="flex h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-[#c2410c] px-4 text-xs font-bold text-white shadow-sm transition-colors hover:bg-[#9a3412] disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-600 disabled:shadow-none sm:ml-auto sm:w-auto"
+          className="h-11 w-full rounded-lg bg-[#c2410c] px-4 text-xs font-bold text-white shadow-sm hover:bg-[#9a3412] disabled:bg-gray-200 disabled:text-gray-600 disabled:opacity-100 disabled:shadow-none sm:ml-auto sm:h-10 sm:w-auto"
         >
-          <Plus className="size-4" />
+          <Plus className="size-4" aria-hidden />
           <span>Thêm vãng lai</span>
-        </button>
+        </Button>
       </div>
     </form>
   );

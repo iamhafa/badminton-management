@@ -57,14 +57,13 @@ export default function HistoryPaymentControl({ player, disabled, onChange }: Hi
       title={`Chạm để xác nhận ${player.name} ${verb}`}
       className={cn(
         base,
-        'group border font-medium',
+        'border font-medium',
         'border-amber-300 bg-amber-50/70 text-amber-800',
         'hover:border-sky-300 hover:bg-sky-50 hover:text-sky-700',
         'active:border-emerald-400 active:bg-emerald-50 active:text-emerald-700',
       )}
     >
-      <span className="group-hover:hidden">{unpaidLabel}</span>
-      <span className="hidden group-hover:inline">Xác nhận</span>
+      <span>{unpaidLabel}</span>
     </button>
   );
 }

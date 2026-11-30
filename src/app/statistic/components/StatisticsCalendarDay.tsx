@@ -12,7 +12,7 @@ interface StatisticsCalendarDayProps {
 /** 1 ngày trên lịch tháng. Ngày có buổi chơi bấm được để lọc danh sách buổi bên dưới. */
 export default function StatisticsCalendarDay({ day, colors, selected, onSelect }: StatisticsCalendarDayProps) {
   if (colors.length === 0) {
-    return <span className="flex h-10 items-center justify-center text-sm text-gray-400 tabular-nums">{day}</span>;
+    return <span className="flex h-11 items-center justify-center text-sm text-gray-500 tabular-nums">{day}</span>;
   }
 
   return (
@@ -22,7 +22,7 @@ export default function StatisticsCalendarDay({ day, colors, selected, onSelect 
       aria-pressed={selected}
       aria-label={`Ngày ${day}, ${colors.length} buổi chơi`}
       className={cn(
-        'flex h-10 flex-col items-center justify-center gap-1 rounded-full text-sm font-semibold tabular-nums transition-colors',
+        'flex h-11 flex-col items-center justify-center gap-1 rounded-full text-sm font-semibold tabular-nums transition-colors',
         'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0a6c44]',
         selected ? 'bg-[#0a6c44] text-white' : 'text-gray-900 hover:bg-emerald-50',
       )}

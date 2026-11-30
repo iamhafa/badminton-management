@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { GuestSource, TParticipant } from '@/types/player.type';
 import { cn } from 'cn';
@@ -33,9 +34,9 @@ export default function CalculatorGuestCard({
   onRename,
   onRemove,
 }: CalculatorGuestCardProps) {
-  const errorId = useId();
-  const isMale = guest.gender === 'MALE';
-  const nameMissing = isEmpty(guest.name.trim());
+  const errorId: string = useId();
+  const isMale: boolean = guest.gender === 'MALE';
+  const nameMissing: boolean = isEmpty(guest.name.trim());
   const source: GuestSource = guest.guest_source === 'FACEBOOK' ? 'FACEBOOK' : 'FRIEND';
 
   return (
@@ -63,15 +64,17 @@ export default function CalculatorGuestCard({
             </p>
           ) : null}
         </div>
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="icon-sm"
           onClick={onRemove}
           aria-label={`Xoá ${nameMissing ? `vãng lai ${index}` : guest.name}`}
           title="Xoá"
-          className="flex size-8 shrink-0 items-center justify-center rounded-md text-gray-400 transition-colors hover:bg-red-50 hover:text-red-600"
+          className="size-9 shrink-0 text-gray-500 hover:bg-red-50 hover:text-red-600 sm:size-8"
         >
           <Trash2 className="size-4" aria-hidden="true" />
-        </button>
+        </Button>
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5">

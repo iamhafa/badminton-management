@@ -44,7 +44,7 @@ function playerOptionLabel(player: Pick<TSessionPlayer, 'name' | 'role' | 'type'
 export function HistoryPrepayerEditor({ bill, cloudOnline, onConfirm }: HistoryPrepayerEditorProps) {
   const [open, setOpen] = useState<boolean>(false);
   const [draft, setDraft] = useState<string>('');
-  const selectId = `history-prepayer-${bill.id}`;
+  const selectId: string = `history-prepayer-${bill.id}`;
   const hasPrepayer: boolean = !isNull(prepayerOf(bill));
 
   const handleOpen = (): void => {
@@ -63,7 +63,7 @@ export function HistoryPrepayerEditor({ bill, cloudOnline, onConfirm }: HistoryP
         onClick={handleOpen}
         disabled={!cloudOnline}
         aria-label="Sửa người đã thanh toán trước"
-        className="h-9 min-w-[44px] shrink-0 gap-1.5 border border-transparent px-2.5 text-xs font-medium text-gray-600 hover:border-gray-200 hover:bg-white/80 hover:text-gray-900"
+        className="h-9 min-w-11 shrink-0 gap-1.5 border border-transparent px-2.5 text-xs font-medium text-gray-600 hover:border-gray-200 hover:bg-white/80 hover:text-gray-900"
       >
         <Pencil className="size-3.5" aria-hidden />
         {hasPrepayer ? 'Đổi' : 'Chọn'}

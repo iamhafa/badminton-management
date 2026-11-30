@@ -27,13 +27,13 @@ export function useGroupDetailPage() {
   const { data: roles, isPending: rolesPending } = useQueryRoles();
   const { data: sessions, isPending: sessionsPending } = useQuerySessions();
   const { mutateAsync: saveGroup, isPending: saveGroupPending } = useMutateSaveGroup();
-  const { mutateAsync: deleteGroup } = useMutateDeleteGroup();
+  const { mutateAsync: deleteGroup, isPending: deleteGroupPending } = useMutateDeleteGroup();
 
-  const loading: boolean = groupsPending || courtsPending || rolesPending || sessionsPending || saveGroupPending;
+  const loading: boolean = groupsPending || courtsPending || rolesPending || sessionsPending;
   const group = useMemo(() => groups.find((g) => g.id === groupId), [groups, groupId]);
 
   const [isEditing, setIsEditing] = useState<boolean>(() => searchParams.get('edit') === '1');
-  const disabled = !cloudOnline;
+  const disabled: boolean = !cloudOnline || saveGroupPending || deleteGroupPending;
 
   function duplicateNameError(name: string, exceptId?: string): string | null {
     const key = name.trim().toLowerCase();

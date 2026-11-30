@@ -14,7 +14,7 @@ import { useLoginPage } from './hook/use-login-page';
 import { loginFormSchema, type LoginFormValues } from './schema/login.schema';
 
 export default function LoginPage() {
-  const uid = useId();
+  const uid: string = useId();
   const { showPassword, toggleShowPassword, submitError, isCheckingSession, handleLogin } = useLoginPage();
 
   const {
@@ -69,14 +69,16 @@ export default function LoginPage() {
                   className="pr-10"
                   {...register('password')}
                 />
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="icon-sm"
                   onClick={toggleShowPassword}
                   aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer rounded p-1 text-muted-foreground hover:text-gray-900"
+                  className="absolute right-0.5 top-1/2 size-10 -translate-y-1/2 text-muted-foreground hover:bg-transparent hover:text-gray-900"
                 >
-                  {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-                </button>
+                  {showPassword ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
+                </Button>
               </div>
               <FieldError message={errors.password?.message} />
             </div>
@@ -90,12 +92,12 @@ export default function LoginPage() {
             <Button
               type="submit"
               disabled={isSubmitting || isCheckingSession}
-              className="mt-1 h-10 w-full cursor-pointer bg-[#0a6c44] font-semibold text-white hover:bg-[#075334]"
+              className="mt-1 h-11 w-full cursor-pointer bg-[#0a6c44] font-semibold text-white hover:bg-[#075334]"
             >
-              {isSubmitting ? (
+              {isSubmitting || isCheckingSession ? (
                 <>
-                  <LoaderCircle className="size-4 animate-spin" />
-                  Đang đăng nhập...
+                  <LoaderCircle className="size-4 animate-spin" aria-hidden />
+                  {isCheckingSession ? 'Đang kiểm tra phiên...' : 'Đang đăng nhập...'}
                 </>
               ) : (
                 'Đăng nhập'
@@ -106,9 +108,9 @@ export default function LoginPage() {
           <div className="mt-6 border-t border-gray-100 pt-5">
             <Link
               href="/statistic"
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-[#0a6c44]"
+              className="inline-flex items-center gap-1.5 rounded-md py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-[#0a6c44] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <ArrowLeft className="size-4" />
+              <ArrowLeft className="size-4" aria-hidden />
               Quay lại xem Thống kê không cần đăng nhập
             </Link>
           </div>

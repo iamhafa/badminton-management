@@ -51,7 +51,14 @@ export default function SettingsGroupForm({
   });
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-3">
+    <form
+      onSubmit={submit}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && onCancel) onCancel();
+      }}
+      noValidate
+      className="flex flex-col gap-3"
+    >
       <div className="flex flex-col gap-1.5">
         <Label htmlFor={`${uid}-name`} className="text-xs font-semibold text-gray-600">
           Tên nhóm
@@ -72,7 +79,7 @@ export default function SettingsGroupForm({
               <>
                 <div className="relative">
                   <MoneyInput id={`${uid}-cap`} {...field} aria-invalid={!!errors.female_cap} className="pr-16" />
-                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400">
+                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
                     VNĐ/nữ
                   </span>
                 </div>
@@ -83,7 +90,7 @@ export default function SettingsGroupForm({
                       type="button"
                       onClick={() => field.onChange(preset)}
                       className={cn(
-                        'rounded px-2.5 py-0.5 text-xs font-semibold border transition-all',
+                        'min-h-9 rounded border px-2.5 py-1 text-xs font-semibold transition-all sm:min-h-0 sm:py-0.5',
                         field.value === preset
                           ? 'bg-[#fce7f3] border-[#f472b6] text-[#be185d]'
                           : 'bg-[#f1f5f9] border-transparent text-gray-600 hover:bg-gray-200',

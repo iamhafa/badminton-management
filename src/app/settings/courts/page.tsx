@@ -115,9 +115,9 @@ export default function CourtsPage() {
                           title="Sửa sân"
                           onClick={() => openEditing(court.id)}
                           disabled={disabled}
-                          className="size-7 text-muted-foreground"
+                          className="size-10 text-muted-foreground sm:size-7"
                         >
-                          <Pencil className="size-3.5" />
+                          <Pencil className="size-4 sm:size-3.5" aria-hidden />
                         </Button>
                         <Button
                           variant="ghost"
@@ -126,9 +126,9 @@ export default function CourtsPage() {
                           title="Xóa sân"
                           onClick={() => handleDelete(court)}
                           disabled={disabled}
-                          className="size-7 text-muted-foreground hover:text-destructive"
+                          className="size-10 text-muted-foreground hover:text-destructive sm:size-7"
                         >
-                          <Trash2 className="size-3.5" />
+                          <Trash2 className="size-4 sm:size-3.5" aria-hidden />
                         </Button>
                       </CardAction>
                     </CardHeader>

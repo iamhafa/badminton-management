@@ -207,14 +207,16 @@ export default function SettingsRoleForm({ initial, submitLabel, disabled, onSub
           <span className="text-xs font-semibold text-gray-600">
             Quyền hạn ({watchedPermissions.length}/{PERMISSION_CATALOG.length})
           </span>
-          <button
+          <Button
             type="button"
+            variant="link"
+            size="sm"
             disabled={disabled}
             onClick={handleSelectAllToggle}
-            className="cursor-pointer text-xs font-medium text-emerald-700 hover:text-emerald-800 hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+            className="h-auto p-0 text-xs font-medium text-emerald-700 hover:text-emerald-800"
           >
             {allPermissionsSelected ? 'Bỏ chọn tất cả' : 'Chọn tất cả'}
-          </button>
+          </Button>
         </div>
 
         <div className="flex flex-col gap-3 rounded-md border border-emerald-200/70 bg-white p-2.5">

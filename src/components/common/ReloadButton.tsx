@@ -59,7 +59,7 @@ export default function ReloadButton({
       disabled={disabled || loading}
       onClick={handleClick}
       className={cn(
-        'cursor-pointer select-none transition-transform duration-100 ease-out active:scale-92 active:opacity-80',
+        'min-h-10 cursor-pointer select-none transition-transform duration-100 ease-out active:scale-92 active:opacity-80 sm:min-h-0',
         className,
       )}
     >

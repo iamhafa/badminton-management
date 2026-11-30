@@ -20,6 +20,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useConnectionStore, type CloudStatus, type ConnectionState } from '@/store/connection.store';
 import { Can } from '@casl/react';
+import { cn } from 'cn';
 import {
   Calculator,
   ChartColumn,
@@ -85,7 +86,7 @@ export default function AppSidebar() {
             </div>
             <div className="flex flex-col min-w-0">
               <span className="text-sm font-bold text-gray-900 tracking-tight truncate">CLB Cầu Lông</span>
-              <span className="text-[10px] text-gray-500 font-normal truncate">Chia tiền &amp; quản lý</span>
+              <span className="text-xs text-gray-500 font-normal truncate">Chia tiền &amp; quản lý</span>
             </div>
           </div>
 
@@ -93,9 +94,9 @@ export default function AppSidebar() {
             <TooltipTrigger
               onClick={toggleSidebar}
               aria-label="Đóng thanh bên"
-              className="group/toggle flex size-9 shrink-0 items-center justify-center rounded-full text-gray-600 hover:bg-[#e9eef6] hover:text-gray-900 active:scale-90 transition-all duration-200 ease-out cursor-pointer"
+              className="group/toggle flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-gray-600 transition-all duration-200 ease-out hover:bg-[#e9eef6] hover:text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-90"
             >
-              <PanelLeftClose className="size-4.5 transition-transform duration-200 group-hover/toggle:scale-110" />
+              <PanelLeftClose className="size-4.5 transition-transform duration-200 group-hover/toggle:scale-110" aria-hidden />
             </TooltipTrigger>
             <TooltipContent
               side="right"
@@ -107,16 +108,16 @@ export default function AppSidebar() {
           </Tooltip>
         </div>
 
-        {/* Khi thu nhỏ (Collapsed - giống ảnh 2 & 3): Chỉ 1 ô duy nhất, logo tự biến thành nút toggle khi hover kèm tooltip "Mở thanh bên" */}
+        {/* Khi thu nhỏ (Collapsed - giống ảnh 2 & 3): Chỉ 1 ô duy nhất, logo tự biến thành nút toggle khi hover/focus kèm tooltip "Mở thanh bên" */}
         <div className="hidden group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:items-center py-0.5">
           <Tooltip>
             <TooltipTrigger
               onClick={toggleSidebar}
               aria-label="Mở thanh bên"
-              className="group/toggle relative flex size-10 items-center justify-center rounded-full hover:bg-[#e9eef6] active:scale-90 transition-all duration-200 ease-out cursor-pointer"
+              className="group/toggle relative flex size-10 cursor-pointer items-center justify-center rounded-full transition-all duration-200 ease-out hover:bg-[#e9eef6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-90"
             >
               {/* Bình thường (ảnh 2): hiển thị logo tròn */}
-              <div className="flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-linear-to-br from-amber-50 to-emerald-50 ring-1 ring-amber-200/70 size-8 p-0.5 transition-all duration-200 ease-out group-hover/toggle:scale-75 group-hover/toggle:opacity-0">
+              <div className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-linear-to-br from-amber-50 to-emerald-50 p-0.5 ring-1 ring-amber-200/70 transition-all duration-200 ease-out group-hover/toggle:scale-75 group-hover/toggle:opacity-0 group-focus-visible/toggle:scale-75 group-focus-visible/toggle:opacity-0">
                 <Image
                   src="/favicon/android-chrome-192x192.png"
                   alt="CLB Cầu Lông"
@@ -127,8 +128,11 @@ export default function AppSidebar() {
                 />
               </div>
 
-              {/* Khi hover (ảnh 3): đổi thành icon mở thanh bên với vòng tròn hover mềm mại giống Gemini */}
-              <PanelLeftOpen className="absolute size-5 text-gray-700 opacity-0 scale-75 transition-all duration-200 ease-out group-hover/toggle:scale-100 group-hover/toggle:opacity-100" />
+              {/* Khi hover/focus (ảnh 3): đổi thành icon mở thanh bên với vòng tròn hover mềm mại giống Gemini */}
+              <PanelLeftOpen
+                className="absolute size-5 scale-75 text-gray-700 opacity-0 transition-all duration-200 ease-out group-hover/toggle:scale-100 group-hover/toggle:opacity-100 group-focus-visible/toggle:scale-100 group-focus-visible/toggle:opacity-100"
+                aria-hidden
+              />
             </TooltipTrigger>
             <TooltipContent
               side="right"
@@ -288,19 +292,20 @@ export default function AppSidebar() {
                     onClick={() => void signOut()}
                     aria-label="Đăng xuất"
                     title="Đăng xuất"
-                    className="shrink-0 text-muted-foreground hover:text-destructive cursor-pointer"
+                    className="size-10 shrink-0 cursor-pointer text-muted-foreground hover:text-destructive md:size-8"
                   >
-                    <LogOut className="size-4" />
+                    <LogOut className="size-4" aria-hidden />
                   </Button>
                 </div>
 
                 <div className="mb-1 hidden group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:justify-center">
                   <SidebarMenuButton
                     tooltip={`Đăng xuất (${profile?.display_name || user?.email || 'Admin'})`}
+                    aria-label="Đăng xuất"
                     onClick={() => void signOut()}
                     className="justify-center text-muted-foreground hover:text-destructive cursor-pointer"
                   >
-                    <LogOut className="size-4" />
+                    <LogOut className="size-4" aria-hidden />
                   </SidebarMenuButton>
                 </div>
               </>
@@ -321,10 +326,10 @@ export default function AppSidebar() {
             {/* Expanded view */}
             <div className="flex flex-col gap-2 rounded-lg border border-sidebar-border bg-sidebar-accent/50 p-2.5 group-data-[collapsible=icon]:hidden text-xs">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Cơ sở dữ liệu</span>
+                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Cơ sở dữ liệu</span>
                 <SidebarCloudBadge status={cloudStatus} />
               </div>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 {cloudStatus === 'online'
                   ? 'Đồng bộ Supabase thời gian thực.'
                   : cloudStatus === 'connecting'
@@ -336,9 +341,9 @@ export default function AppSidebar() {
                   variant="outline"
                   size="xs"
                   onClick={retryConnection}
-                  className="w-full text-destructive border-destructive/30 hover:bg-destructive/10 cursor-pointer"
+                  className="h-10 w-full cursor-pointer border-destructive/30 text-destructive hover:bg-destructive/10 md:h-7"
                 >
-                  <RefreshCw className="size-3" /> Thử kết nối lại
+                  <RefreshCw className="size-3" aria-hidden /> Thử kết nối lại
                 </Button>
               )}
             </div>
@@ -347,6 +352,13 @@ export default function AppSidebar() {
             <div className="hidden group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:justify-center">
               <SidebarMenuButton
                 size="default"
+                aria-label={
+                  cloudStatus === 'online'
+                    ? 'Supabase: Đã kết nối'
+                    : cloudStatus === 'connecting'
+                      ? 'Supabase: Đang kết nối'
+                      : 'Supabase: Mất kết nối, bấm để thử lại'
+                }
                 tooltip={
                   cloudStatus === 'online'
                     ? 'Supabase: Đã kết nối'
@@ -355,7 +367,7 @@ export default function AppSidebar() {
                       : 'Supabase: Mất kết nối (Click để thử lại)'
                 }
                 onClick={cloudStatus === 'offline' ? retryConnection : undefined}
-                className="justify-center cursor-pointer"
+                className={cn('justify-center', cloudStatus === 'offline' && 'cursor-pointer')}
               >
                 {cloudStatus === 'connecting' ? (
                   <LoaderCircle className="size-4 animate-spin text-amber-600" />
@@ -376,21 +388,21 @@ export default function AppSidebar() {
 function SidebarCloudBadge({ status }: { status: CloudStatus }) {
   if (status === 'connecting') {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-700 border border-amber-200">
-        <LoaderCircle className="size-2.5 animate-spin" /> Kết nối...
+      <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700">
+        <LoaderCircle className="size-2.5 animate-spin" aria-hidden /> Kết nối...
       </span>
     );
   }
   if (status === 'online') {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700 border border-emerald-200">
-        <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" /> Online
+      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
+        <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" /> Online
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-medium text-red-700 border border-red-200">
-      <CloudOff className="size-2.5" /> Offline
+    <span className="inline-flex items-center gap-1 rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-[11px] font-medium text-red-700">
+      <CloudOff className="size-2.5" aria-hidden /> Offline
     </span>
   );
 }

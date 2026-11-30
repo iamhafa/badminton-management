@@ -253,9 +253,9 @@ function DateTile({ isoDate }: { isoDate: string }) {
   const parts = sessionDateParts(isoDate);
   return (
     <div className="flex w-12 shrink-0 flex-col items-center rounded-lg border border-emerald-200 bg-emerald-50 py-1.5 leading-none">
-      <span className="text-[10px] font-bold uppercase text-emerald-700">{parts?.weekday ?? '--'}</span>
+      <span className="text-[11px] font-bold uppercase text-emerald-700">{parts?.weekday ?? '--'}</span>
       <span className="mt-1 text-xl font-black text-gray-900">{parts?.day ?? '?'}</span>
-      <span className="mt-0.5 text-[10px] text-gray-500">{parts?.month ?? ''}</span>
+      <span className="mt-0.5 text-[11px] text-gray-500">{parts?.month ?? ''}</span>
     </div>
   );
 }
@@ -282,7 +282,7 @@ function CostTiles({ bill }: { bill: TSession }) {
   const hasWater: boolean = bill.water_fee > 0;
 
   return (
-    <div className={cn('grid gap-2', hasWater ? 'grid-cols-3' : 'grid-cols-2')}>
+    <div className={cn('grid gap-2', hasWater ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-2')}>
       <CostTile
         icon={<Grid2X2 className="size-3.5" />}
         label={`Sân (${bill.hours_played}h)`}
@@ -300,7 +300,7 @@ function CostTiles({ bill }: { bill: TSession }) {
           icon={<Droplet className="size-3.5" />}
           label={`Nước (${bill.water_drinkers_count} người)`}
           amount={bill.water_fee}
-          className="border-[#bfdbfe] bg-[#f0f7ff] text-[#1d4ed8]"
+          className="col-span-2 border-[#bfdbfe] bg-[#f0f7ff] text-[#1d4ed8] sm:col-span-1"
         />
       )}
     </div>
@@ -352,7 +352,7 @@ function PlayerColumn({ gender, players, bill, paymentDisabled, onSetPayment }: 
             <li key={player.player_id} className="flex items-center gap-2 px-2.5 py-2 text-sm">
               <div className="flex min-w-0 flex-1 flex-col">
                 <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                  <span className={cn('truncate font-medium', isPaid ? 'font-normal text-gray-400' : 'text-gray-900')}>
+                  <span className={cn('truncate font-medium', isPaid ? 'font-normal text-gray-500' : 'text-gray-900')}>
                     {player.name}
                   </span>
                   <RoleBadge
@@ -360,14 +360,14 @@ function PlayerColumn({ gender, players, bill, paymentDisabled, onSetPayment }: 
                     color={player.role_color}
                     icon={player.role_icon ?? undefined}
                     role={player.role}
-                    className={isPaid ? 'opacity-60' : undefined}
+                    className={isPaid ? 'opacity-75' : undefined}
                   />
                   {player.type === 'GUEST' && (
                     <span
                       className={cn(
                         'text-xs',
                         isPaid
-                          ? 'text-gray-400'
+                          ? 'text-gray-500'
                           : player.guest_source === 'FACEBOOK'
                             ? 'font-semibold text-blue-600'
                             : 'text-muted-foreground',
@@ -380,13 +380,13 @@ function PlayerColumn({ gender, players, bill, paymentDisabled, onSetPayment }: 
                 {(isPrepayer || player.water_credit > 0) && (
                   <div className="flex flex-wrap items-center gap-1">
                     {isPrepayer && (
-                      <span className="flex shrink-0 items-center gap-0.5 rounded border border-emerald-200 bg-emerald-50 px-1.5 text-[10px] font-semibold text-emerald-800">
+                      <span className="flex shrink-0 items-center gap-0.5 rounded border border-emerald-200 bg-emerald-50 px-1.5 text-[11px] font-semibold text-emerald-800">
                         <Wallet className="size-3" aria-hidden />
                         Đã trả trước
                       </span>
                     )}
                     {player.water_credit > 0 && (
-                      <span className={cn('text-xs', isPaid ? 'text-gray-400' : 'text-amber-600')}>
+                      <span className={cn('text-xs', isPaid ? 'text-gray-500' : 'text-amber-600')}>
                         ứng nước {formatVND(player.water_credit)}
                       </span>
                     )}
@@ -394,14 +394,14 @@ function PlayerColumn({ gender, players, bill, paymentDisabled, onSetPayment }: 
                 )}
                 {!player.drinks_water && bill.water_fee > 0 && <span className="text-xs text-muted-foreground">không nước</span>}
                 {isPaid && player.paid_at && (
-                  <span className="text-[11px] leading-tight text-gray-400">{formatPaidAt(player.paid_at)}</span>
+                  <span className="text-[11px] leading-tight text-gray-500">{formatPaidAt(player.paid_at)}</span>
                 )}
               </div>
               <span
                 className={cn(
                   'shrink-0 text-right',
                   isPaid
-                    ? 'font-normal text-gray-400'
+                    ? 'font-normal text-gray-500'
                     : player.rounded_payable < 0
                       ? 'font-semibold text-amber-600'
                       : 'font-semibold text-gray-900',

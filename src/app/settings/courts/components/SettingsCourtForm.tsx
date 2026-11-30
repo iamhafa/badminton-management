@@ -17,7 +17,7 @@ interface SettingsCourtFormProps {
 }
 /** Form thêm/sửa sân, hiện trong khung xanh khi bấm "Thêm sân" hoặc nút sửa. Escape để hủy. */
 export default function SettingsCourtForm({ initial, submitLabel, disabled, onSubmit, onCancel }: SettingsCourtFormProps) {
-  const uid = useId();
+  const uid: string = useId();
   const {
     register,
     handleSubmit,

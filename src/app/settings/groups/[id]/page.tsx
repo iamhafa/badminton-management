@@ -70,7 +70,7 @@ export default function GroupDetailPage() {
           <ArrowLeft className="size-3.5" />
           Danh sách nhóm
         </Link>
-        {!cloudOnline && <span className="text-xs text-destructive">Offline (chỉ xem)</span>}
+        {!cloudOnline && <span className="text-xs text-destructive">Chưa kết nối Cloud nên không thể chỉnh sửa.</span>}
       </div>
 
       {/* Card 1: Thông tin nhóm & Thiết lập */}
@@ -85,9 +85,9 @@ export default function GroupDetailPage() {
                   size="sm"
                   onClick={() => setIsEditing(true)}
                   disabled={disabled}
-                  className="gap-1.5 text-xs h-7 px-2"
+                  className="h-10 gap-1.5 px-2.5 text-xs sm:h-7 sm:px-2"
                 >
-                  <Pencil className="size-3" /> Sửa thông tin
+                  <Pencil className="size-3.5 sm:size-3" aria-hidden /> Sửa thông tin
                 </Button>
                 <Button
                   variant="ghost"
@@ -96,9 +96,9 @@ export default function GroupDetailPage() {
                   title="Xóa nhóm"
                   onClick={handleDelete}
                   disabled={disabled}
-                  className="text-muted-foreground hover:text-destructive size-7"
+                  className="size-10 text-muted-foreground hover:text-destructive sm:size-7"
                 >
-                  <Trash2 className="size-3.5" />
+                  <Trash2 className="size-4 sm:size-3.5" aria-hidden />
                 </Button>
               </div>
             )}
@@ -123,7 +123,7 @@ export default function GroupDetailPage() {
 
         {isEditing && (
           <CardContent className="border-t pt-3">
-            <div className="rounded-lg border bg-muted/30 p-3">
+            <div className="rounded-lg border border-emerald-200 bg-emerald-50/40 p-3">
               <SettingsGroupForm
                 initial={{
                   name: group.name,

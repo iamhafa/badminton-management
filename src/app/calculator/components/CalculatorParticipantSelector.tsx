@@ -1,6 +1,7 @@
 'use client';
 
 import RoleBadge from '@/components/common/RoleBadge';
+import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import type { Gender, GuestSource, TMember, TParticipant } from '@/types/player.type';
 import type { TRole } from '@/types/role.type';
@@ -61,8 +62,8 @@ export default function CalculatorParticipantSelector({
   prepayer,
   onSelectPrepayer,
 }: CalculatorParticipantSelectorProps) {
-  const selected = useMemo(() => new Set(selectedIds), [selectedIds]);
-  const rolesById = useMemo(() => new Map(roles.map((r) => [r.id, r])), [roles]);
+  const selected: Set<string> = useMemo(() => new Set(selectedIds), [selectedIds]);
+  const rolesById: Map<string, TRole> = useMemo(() => new Map(roles.map((r) => [r.id, r])), [roles]);
 
   return (
     <div className="rounded-2xl bg-white p-3.5 sm:p-6 shadow-sm border border-gray-100 flex flex-col gap-4 sm:gap-5">
@@ -93,25 +94,39 @@ export default function CalculatorParticipantSelector({
             <Users className="size-4 text-[#059669]" />
             <span className="text-[11px] font-bold uppercase tracking-wider text-gray-800">THÀNH VIÊN CỦA NHÓM</span>
             {onNavigateRoster && (
-              <button
+              <Button
                 type="button"
+                variant="link"
+                size="sm"
                 onClick={onNavigateRoster}
-                className="flex items-center gap-1 text-xs font-medium text-[#059669] hover:underline"
+                className="h-auto gap-1 px-1 py-0.5 text-xs font-medium text-[#059669]"
               >
-                <Edit3 className="size-3" />
+                <Edit3 className="size-3" aria-hidden />
                 Quản lý thành viên
-              </button>
+              </Button>
             )}
           </div>
           {groupId && roster.length > 0 ? (
-            <div className="flex items-center gap-2 text-xs text-gray-600 font-medium">
-              <button type="button" onClick={onSelectAll} className="hover:text-emerald-700 transition-colors">
+            <div className="flex items-center gap-1 text-xs font-medium text-gray-600">
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                onClick={onSelectAll}
+                className="h-8 px-2 text-xs font-medium text-gray-600 hover:text-emerald-700 sm:h-7"
+              >
                 Chọn tất cả
-              </button>
+              </Button>
               <span className="text-gray-300">•</span>
-              <button type="button" onClick={onClearAll} className="hover:text-gray-900 transition-colors">
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                onClick={onClearAll}
+                className="h-8 px-2 text-xs font-medium text-gray-600 hover:text-gray-900 sm:h-7"
+              >
                 Bỏ chọn hết
-              </button>
+              </Button>
             </div>
           ) : null}
         </div>
@@ -132,9 +147,15 @@ export default function CalculatorParticipantSelector({
           <p className="py-4 text-center text-xs text-gray-400">
             Nhóm này chưa có thành viên cố định.{' '}
             {onNavigateRoster && (
-              <button type="button" onClick={onNavigateRoster} className="text-emerald-600 font-semibold underline">
+              <Button
+                type="button"
+                variant="link"
+                size="sm"
+                onClick={onNavigateRoster}
+                className="h-auto p-0 text-xs font-semibold text-emerald-600 underline"
+              >
                 Thêm ở Cài đặt › Nhóm chơi
-              </button>
+              </Button>
             )}
           </p>
         ) : (

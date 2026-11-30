@@ -13,6 +13,7 @@ import type { TGroup } from '@/types/group.type';
 import type { TParticipant } from '@/types/player.type';
 import type { TSessionDraft, TSessionInput } from '@/types/session.type';
 import { errorMessage } from '@/utils/error';
+import { formatVND } from '@/utils/format';
 import { useRouter } from 'next/navigation';
 import { isEmpty } from 'lodash';
 import { useMemo, useRef, useState } from 'react';
@@ -152,7 +153,7 @@ export default function CalculatorPage() {
   }
 
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
+    <div className="grid grid-cols-1 gap-4 pb-20 lg:grid-cols-[minmax(0,1fr)_380px] lg:pb-0">
       <div className="flex flex-col gap-4">
         <CalculatorSessionCostForm
           input={input}
@@ -191,13 +192,26 @@ export default function CalculatorPage() {
           }
         />
       </div>
-      <div>
+      <div id="bill-summary" className="scroll-mt-16">
         <CalculatorBillSummaryCard
           bill={bill}
           onSave={() => handleSaveSession(bill)}
           cloudOnline={cloudOnline}
           saveBlockedReason={saveBlockedReason}
         />
+      </div>
+      {/* Thanh tóm tắt nhanh trên điện thoại để nhảy xuống kết quả & lưu ngay */}
+      <div className="fixed inset-x-0 bottom-0 z-20 flex items-center justify-between gap-3 border-t border-emerald-200 bg-white/95 px-4 py-2.5 shadow-[0_-4px_12px_rgba(0,0,0,0.06)] backdrop-blur lg:hidden">
+        <div className="flex min-w-0 flex-col">
+          <span className="text-[11px] font-medium text-gray-500">Tổng cộng · {counts.totalCount} người</span>
+          <span className="truncate text-base font-bold text-[#059669]">{formatVND(bill.total_cost)}</span>
+        </div>
+        <a
+          href="#bill-summary"
+          className="inline-flex h-10 shrink-0 items-center justify-center rounded-xl bg-[#059669] px-4 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#047857] active:bg-[#065f46]"
+        >
+          Xem kết quả
+        </a>
       </div>
     </div>
   );

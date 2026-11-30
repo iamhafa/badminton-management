@@ -40,7 +40,7 @@ export default function StatisticsAttendanceTier({ tier, total }: StatisticsAtte
         {medal ? (
           <StatisticsMedal place={medal} className="h-8 w-7 shrink-0" />
         ) : (
-          <span className="flex size-7 shrink-0 items-center justify-center text-sm font-bold text-gray-400 tabular-nums">
+          <span className="flex size-7 shrink-0 items-center justify-center text-sm font-bold text-gray-500 tabular-nums">
             {absent ? '–' : tier.rank}
           </span>
         )}
@@ -52,12 +52,12 @@ export default function StatisticsAttendanceTier({ tier, total }: StatisticsAtte
           <li
             key={m.player_id}
             className={cn(
-              'flex items-center gap-1 rounded-lg border bg-white py-0.5 pr-1 pl-2 text-sm',
+              'flex max-w-full min-w-0 items-center gap-1 rounded-lg border bg-white py-0.5 pr-1 pl-2 text-sm',
               absent ? 'border-gray-100 text-gray-500' : 'border-gray-200 font-medium text-gray-900',
             )}
           >
-            {m.name}
-            <GenderTag gender={m.gender} className={cn(absent && 'opacity-60')} />
+            <span className="truncate">{m.name}</span>
+            <GenderTag gender={m.gender} />
           </li>
         ))}
       </ul>

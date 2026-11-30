@@ -52,7 +52,7 @@ export default function HistoryPage() {
                   onClick={() => setGroupFilter(opt.id)}
                   aria-pressed={groupFilter === opt.id}
                   className={cn(
-                    'rounded-full border px-3 py-1 text-xs font-semibold transition-colors',
+                    'min-h-10 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0a6c44] sm:min-h-0 sm:py-1',
                     groupFilter === opt.id
                       ? 'border-[#0a6c44] bg-[#0a6c44] text-white'
                       : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50',
@@ -68,7 +68,7 @@ export default function HistoryPage() {
             onClick={toggleUnsettledOnly}
             aria-pressed={unsettledOnly}
             className={cn(
-              'rounded-full border px-3 py-1 text-xs font-semibold transition-colors',
+              'min-h-10 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600 sm:min-h-0 sm:py-1',
               unsettledOnly
                 ? 'border-amber-600 bg-amber-600 text-white'
                 : 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100',
@@ -79,7 +79,11 @@ export default function HistoryPage() {
         </div>
       )}
 
-      {error && <p className="text-sm text-destructive">{error}</p>}
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
 
       {loading && totalCount === 0 ? (
         <HistorySkeleton />

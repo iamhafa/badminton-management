@@ -34,8 +34,9 @@ export default function ShuttlecocksPage() {
           <CardTitle>Loại cầu lông</CardTitle>
           <CardDescription className="flex flex-col gap-0.5">
             <span>Mỗi ống 12 quả. Giá ống ở đây là giá đề xuất, khi tính tiền vẫn có thể chỉnh sửa lại.</span>
-            <span className="text-xs text-amber-800">
-              ⭐ Loại cầu được đánh dấu mặc định sẽ luôn được tự động chọn sẵn khi vào màn hình tính tiền.
+            <span className="inline-flex items-center gap-1.5 text-xs text-amber-800">
+              <Star className="size-3.5 shrink-0 fill-amber-500 text-amber-500" aria-hidden />
+              <span>Loại cầu được đánh dấu mặc định sẽ luôn được tự động chọn sẵn khi vào màn hình tính tiền.</span>
             </span>
           </CardDescription>
           {!creating && (
@@ -119,9 +120,9 @@ export default function ShuttlecocksPage() {
                             title="Đặt làm loại cầu mặc định khi tính tiền"
                             onClick={() => handleSetDefault(shuttlecock)}
                             disabled={disabled}
-                            className="size-7 text-muted-foreground hover:text-amber-600"
+                            className="size-10 text-muted-foreground hover:text-amber-600 sm:size-7"
                           >
-                            <Star className="size-3.5" />
+                            <Star className="size-4 sm:size-3.5" aria-hidden />
                           </Button>
                         )}
                         <Button
@@ -131,9 +132,9 @@ export default function ShuttlecocksPage() {
                           title="Sửa loại cầu"
                           onClick={() => openEditing(shuttlecock.id)}
                           disabled={disabled}
-                          className="size-7 text-muted-foreground"
+                          className="size-10 text-muted-foreground sm:size-7"
                         >
-                          <Pencil className="size-3.5" />
+                          <Pencil className="size-4 sm:size-3.5" aria-hidden />
                         </Button>
                         <Button
                           variant="ghost"
@@ -142,9 +143,9 @@ export default function ShuttlecocksPage() {
                           title="Xóa loại cầu"
                           onClick={() => handleDelete(shuttlecock)}
                           disabled={disabled}
-                          className="size-7 text-muted-foreground hover:text-destructive"
+                          className="size-10 text-muted-foreground hover:text-destructive sm:size-7"
                         >
-                          <Trash2 className="size-3.5" />
+                          <Trash2 className="size-4 sm:size-3.5" aria-hidden />
                         </Button>
                       </CardAction>
                     </CardHeader>

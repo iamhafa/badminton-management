@@ -106,11 +106,11 @@ export default function GroupsPage() {
                               variant: 'outline',
                               size: 'sm',
                               className:
-                                'gap-1 text-xs font-semibold text-emerald-700 hover:text-emerald-800 hover:bg-emerald-50 h-7 px-2',
+                                'h-10 gap-1 px-2.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800 sm:h-7 sm:px-2',
                             })}
                           >
                             Chi tiết
-                            <ChevronRight className="size-3.5" />
+                            <ChevronRight className="size-3.5" aria-hidden />
                           </Link>
                           <Button
                             variant="ghost"
@@ -119,9 +119,9 @@ export default function GroupsPage() {
                             title="Xóa nhóm"
                             onClick={() => handleDelete(group)}
                             disabled={disabled}
-                            className="text-muted-foreground hover:text-destructive size-7"
+                            className="size-10 text-muted-foreground hover:text-destructive sm:size-7"
                           >
-                            <Trash2 className="size-3.5" />
+                            <Trash2 className="size-4 sm:size-3.5" aria-hidden />
                           </Button>
                         </div>
                       </div>

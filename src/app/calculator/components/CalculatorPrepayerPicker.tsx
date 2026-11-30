@@ -1,6 +1,8 @@
 'use client';
 
 import RoleBadge from '@/components/common/RoleBadge';
+import { Button } from '@/components/ui/button';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import type { TMember } from '@/types/player.type';
 import type { TRole } from '@/types/role.type';
 import { cn } from 'cn';
@@ -22,11 +24,8 @@ interface CalculatorPrepayerPickerProps {
 
 export function CalculatorPrepayerPicker({ roster, rolesById, selectedIds, prepayer, onSelect }: CalculatorPrepayerPickerProps) {
   const { value: expanded, setTrue: expand, setFalse: collapse } = useBoolean(false);
-  const baseId = useId();
-  const titleId = `${baseId}-title`;
-  const groupId = `${baseId}-group`;
-
-  const selected = useMemo(() => new Set(selectedIds), [selectedIds]);
+  const uid: string = useId();
+  const selected: Set<string> = useMemo(() => new Set(selectedIds), [selectedIds]);
   const candidate = useMemo(
     () => (isNull(prepayer.candidateId) ? undefined : roster.find((m) => m.id === prepayer.candidateId)),
     [roster, prepayer.candidateId],
@@ -43,19 +42,20 @@ export function CalculatorPrepayerPicker({ roster, rolesById, selectedIds, prepa
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-2">
         <div className="flex items-center gap-2">
           <Wallet className="size-4 text-[#059669]" aria-hidden="true" />
-          <span id={titleId} className="text-[11px] font-bold uppercase tracking-wider text-gray-800">
+          <span id={`${uid}-title`} className="text-[11px] font-bold uppercase tracking-wider text-gray-800">
             NGƯỜI TRẢ SÂN & CẦU
           </span>
         </div>
-        <button
+        <Button
           type="button"
+          variant="outline"
+          size="sm"
           onClick={expanded ? collapse : expand}
           aria-expanded={expanded}
-          aria-controls={groupId}
+          aria-controls={`${uid}-group`}
           className={cn(
-            'relative inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border px-2 text-xs font-semibold transition-colors',
+            'relative h-7 gap-1 px-2 text-xs font-semibold',
             "after:absolute after:-inset-2 after:content-['']",
-            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-1',
             expanded
               ? 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
               : 'border-emerald-300 bg-emerald-50 text-emerald-800 hover:border-emerald-400 hover:bg-emerald-100',
@@ -63,20 +63,28 @@ export function CalculatorPrepayerPicker({ roster, rolesById, selectedIds, prepa
         >
           {expanded ? <X className="size-3.5" aria-hidden="true" /> : <Pencil className="size-3.5" aria-hidden="true" />}
           {expanded ? 'Huỷ' : 'Đổi'}
-        </button>
+        </Button>
       </div>
 
       {expanded ? (
-        <div id={groupId} role="radiogroup" aria-labelledby={titleId} className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <RadioGroup
+          id={`${uid}-group`}
+          aria-labelledby={`${uid}-title`}
+          value={prepayer.candidateId ?? ''}
+          onValueChange={(value) => handleSelect(value as string)}
+          className="grid grid-cols-1 gap-2.5 sm:grid-cols-2"
+        >
           {roster.map((member) => {
             const isCurrent = member.id === prepayer.candidateId;
             const playing = selected.has(member.id);
             const role = member.role_id ? rolesById.get(member.role_id) : undefined;
+            const itemId = `${uid}-${member.id}`;
             return (
               <label
                 key={member.id}
+                htmlFor={itemId}
                 className={cn(
-                  'flex min-h-11 items-center justify-between gap-2 rounded-xl border px-3 py-2.5 transition-all shadow-2xs',
+                  'flex min-h-11 items-center justify-between gap-2 rounded-xl border px-3 py-2.5 shadow-2xs transition-all',
                   'has-focus-visible:ring-2 has-focus-visible:ring-emerald-500',
                   playing ? 'cursor-pointer' : 'cursor-not-allowed opacity-50',
                   isCurrent ? 'border-emerald-300 bg-emerald-50' : 'border-gray-200 bg-white',
@@ -84,26 +92,23 @@ export function CalculatorPrepayerPicker({ roster, rolesById, selectedIds, prepa
                 )}
               >
                 <div className="flex min-w-0 items-center gap-2.5">
-                  <input
-                    type="radio"
-                    name="calculator-prepayer"
+                  <RadioGroupItem
+                    id={itemId}
                     value={member.id}
-                    checked={isCurrent}
                     disabled={!playing}
-                    onChange={() => handleSelect(member.id)}
                     onClick={() => {
                       if (isCurrent) handleSelect(member.id);
                     }}
-                    className="size-4 shrink-0 accent-emerald-600"
+                    className="data-checked:border-emerald-600 data-checked:bg-emerald-600 focus-visible:border-emerald-600 focus-visible:ring-emerald-500/30"
                   />
                   <span className="wrap-break-word text-sm font-semibold text-gray-900">{member.name}</span>
                   <RoleBadge name={role?.name} color={role?.color} icon={role?.icon} />
                 </div>
-                {playing ? null : <span className="shrink-0 text-[10px] font-medium text-gray-500">Không chơi hôm nay</span>}
+                {playing ? null : <span className="shrink-0 text-[11px] font-medium text-gray-500">Không chơi hôm nay</span>}
               </label>
             );
           })}
-        </div>
+        </RadioGroup>
       ) : isUndefined(candidate) ? (
         <div className="flex min-h-11 items-center rounded-xl border border-dashed border-gray-300 bg-white px-3 py-2.5 text-xs text-gray-500">
           Chưa chọn · Bấm Đổi để chọn

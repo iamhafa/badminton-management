@@ -61,20 +61,20 @@ export default function StatisticsPage() {
               size="icon-xs"
               onClick={goPrevMonth}
               aria-label="Tháng trước"
-              className="size-6 text-gray-600 hover:text-gray-900"
+              className="size-10 text-gray-600 hover:text-gray-900 sm:size-7"
             >
-              <ChevronLeft className="size-3.5" />
+              <ChevronLeft className="size-4 sm:size-3.5" aria-hidden />
             </Button>
-            <div className="h-3 w-px bg-gray-200" />
+            <div className="h-4 w-px bg-gray-200 sm:h-3" />
             <Button
               variant="ghost"
               size="icon-xs"
               onClick={goNextMonth}
               disabled={!canGoNext}
               aria-label="Tháng sau"
-              className="size-6 text-gray-600 hover:text-gray-900"
+              className="size-10 text-gray-600 hover:text-gray-900 sm:size-7"
             >
-              <ChevronRight className="size-3.5" />
+              <ChevronRight className="size-4 sm:size-3.5" aria-hidden />
             </Button>
           </div>
         </div>
@@ -91,7 +91,7 @@ export default function StatisticsPage() {
             onClick={() => changeGroup(opt.id)}
             aria-pressed={groupFilter === opt.id}
             className={cn(
-              'flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors',
+              'flex min-h-10 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0a6c44] sm:min-h-0 sm:py-1',
               groupFilter === opt.id
                 ? 'border-[#0a6c44] bg-[#0a6c44] text-white'
                 : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50',
@@ -103,7 +103,11 @@ export default function StatisticsPage() {
         ))}
       </fieldset>
 
-      {error && <p className="text-sm text-destructive">{error}</p>}
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
 
       {loading ? (
         <StatisticsSkeleton />
@@ -146,7 +150,7 @@ export default function StatisticsPage() {
                 {WEEKDAY_HEADERS.map((weekday) => (
                   <span
                     key={weekday.label}
-                    className={cn('text-center text-[11px] font-bold', weekday.isSunday ? 'text-red-500' : 'text-gray-400')}
+                    className={cn('text-center text-[11px] font-bold', weekday.isSunday ? 'text-red-500' : 'text-gray-500')}
                   >
                     {weekday.label}
                   </span>
@@ -171,9 +175,15 @@ export default function StatisticsPage() {
                   {selectedDate ? 'Buổi chơi trong ngày' : `${figures.sessionCount} buổi trong tháng`}
                 </h3>
                 {selectedDate && (
-                  <button type="button" onClick={showWholeMonth} className="text-xs font-semibold text-[#059669] hover:underline">
+                  <Button
+                    type="button"
+                    variant="link"
+                    size="sm"
+                    onClick={showWholeMonth}
+                    className="-my-1.5 h-auto px-1 py-2 text-xs font-semibold text-[#059669]"
+                  >
                     Xem cả tháng
-                  </button>
+                  </Button>
                 )}
               </div>
               <ul className="flex flex-col gap-3">
@@ -182,13 +192,15 @@ export default function StatisticsPage() {
                 ))}
               </ul>
               {hiddenSessionCount > 0 && (
-                <button
+                <Button
                   type="button"
+                  variant="link"
+                  size="sm"
                   onClick={showAllSessions}
-                  className="self-start text-xs font-semibold text-[#059669] hover:underline"
+                  className="-my-1.5 h-auto self-start px-1 py-2 text-xs font-semibold text-[#059669]"
                 >
                   Xem thêm {hiddenSessionCount} buổi
-                </button>
+                </Button>
               )}
             </div>
 
