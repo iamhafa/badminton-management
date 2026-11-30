@@ -51,3 +51,6 @@ supabase/backups/
 
 # Kiro
 .kiro
+
+# Superpowers
+.superpowers/

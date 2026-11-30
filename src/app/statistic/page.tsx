@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { formatVND } from '@/utils/format';
 import { cn } from 'cn';
 import { CalendarDays, ChevronLeft, ChevronRight, Feather, UsersRound, Wallet } from 'lucide-react';
+import StatisticsAttendanceChart from './components/StatisticsAttendanceChart';
 import StatisticsCalendarDay from './components/StatisticsCalendarDay';
 import StatisticsEmptyMonth from './components/StatisticsEmptyMonth';
 import StatisticsLeaderboard from './components/StatisticsLeaderboard';
@@ -13,6 +14,7 @@ import StatisticsSkeleton from './components/StatisticsSkeleton';
 import StatisticsStatTile from './components/StatisticsStatTile';
 import { useStatisticPage } from './hook/use-statistic-page';
 import { WEEKDAY_HEADERS } from './utils/calendar';
+import { TLeaderboard } from './utils/stats';
 
 /** 1 chữ số thập phân kiểu Việt Nam, VD: 5,2. */
 function formatAverage(value: number): string {
@@ -204,10 +206,13 @@ export default function StatisticsPage() {
               )}
             </div>
 
-            {/* Thành viên năng nổ: bảng xếp hạng theo từng nhóm */}
-            <div className="flex flex-col gap-3">
-              {leaderboards.map((board) => (
-                <StatisticsLeaderboard key={board.groupKey} board={board} />
+            {/* Thành viên năng nổ & Phân bố chuyên cần theo từng nhóm */}
+            <div className="flex min-w-0 flex-col gap-3">
+              {leaderboards.map((board: TLeaderboard) => (
+                <div key={board.groupKey} className="flex flex-col gap-3">
+                  <StatisticsLeaderboard board={board} />
+                  <StatisticsAttendanceChart board={board} />
+                </div>
               ))}
             </div>
           </div>
