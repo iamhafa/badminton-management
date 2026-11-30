@@ -176,3 +176,13 @@ export function buildLeaderboard(group: TStatisticsGroup, groupSessions: TSessio
 export function joinNames(names: string[]): string {
   return names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} và ${names.at(-1)}`;
 }
+
+/** 1 chữ số thập phân kiểu Việt Nam, VD: 5,2. */
+export function formatAverage(value: number): string {
+  return value.toLocaleString('vi-VN', { maximumFractionDigits: 1 });
+}
+
+/** Trung bình theo `count` (trả `0` khi `count <= 0`). */
+export function average(value: number, count: number): number {
+  return count > 0 ? value / count : 0;
+}

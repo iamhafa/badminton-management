@@ -7,7 +7,9 @@ import type { TSession } from '@/types/session.type';
 import { errorMessage } from '@/utils/error';
 import { sessionGroupKey } from '@/utils/session';
 import { addMonths, format, isBefore, parse, startOfMonth } from 'date-fns';
-import { useMemo, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useEffect, useMemo, useState } from 'react';
+import { monthKey, resolveMonthParam } from '../utils/calendar';
 import { groupColor, type TGroupColor } from '../utils/color';
 import {
   buildCalendar,
@@ -28,16 +30,22 @@ const EMPTY_SESSIONS: TSession[] = [];
 
 export type TStatisticsGroupOption = { id: string; name: string; color: TGroupColor | null; count: number };
 
-function monthKey(date: Date): string {
-  return format(date, 'yyyy-MM');
-}
-
 /** State và số liệu của màn hình Thống kê. `page.tsx` chỉ lo hiển thị; phép tính nằm trong `utils/stats.ts`. */
 export function useStatisticPage() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const cloudOnline: boolean = useConnectionStore((state: ConnectionState) => state.cloudStatus === 'online');
 
-  // Mặc định xem tháng hiện tại.
-  const [month, setMonth] = useState<string>(() => monthKey(new Date()));
+  const rawMonth: string | null = searchParams.get('month');
+  const month: string = resolveMonthParam(rawMonth);
+
+  useEffect(() => {
+    if (rawMonth === month) return;
+    const params = new URLSearchParams(searchParams.toString());
+    params.set('month', month);
+    router.replace(`/statistic?${params.toString()}`, { scroll: false });
+  }, [rawMonth, month, searchParams, router]);
+
   const [groupFilter, setGroupFilter] = useState<string>(ALL_GROUPS);
   /** Ngày đang lọc danh sách buổi; `null` = cả tháng. */
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
@@ -57,7 +65,10 @@ export function useStatisticPage() {
   const canGoNext: boolean = isBefore(monthDate, startOfMonth(new Date()));
 
   function changeMonth(delta: number): void {
-    setMonth(monthKey(addMonths(monthDate, delta)));
+    const nextMonth: string = monthKey(addMonths(monthDate, delta));
+    const params = new URLSearchParams(searchParams.toString());
+    params.set('month', nextMonth);
+    router.replace(`/statistic?${params.toString()}`, { scroll: false });
     setSelectedDate(null);
     setShowAllSessions(false);
   }

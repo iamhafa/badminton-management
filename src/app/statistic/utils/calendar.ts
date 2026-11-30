@@ -1,4 +1,15 @@
-import { addDays, format, getDaysInMonth, getISODay, isSunday, startOfMonth, startOfWeek } from 'date-fns';
+import {
+  addDays,
+  format,
+  getDaysInMonth,
+  getISODay,
+  isAfter,
+  isSunday,
+  isValid,
+  parse,
+  startOfMonth,
+  startOfWeek,
+} from 'date-fns';
 import { vi } from 'date-fns/locale';
 
 // Các hàm thuần dựng lưới lịch tháng cho màn hình Thống kê.
@@ -31,4 +42,21 @@ export function buildMonthGrid(month: Date): TCalendarCell[] {
   }
   while (cells.length % 7 !== 0) cells.push(null);
   return cells;
+}
+
+const MONTH_PARAM_REGEX: RegExp = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+/** Định dạng ngày thành khóa tháng `yyyy-MM`. */
+export function monthKey(date: Date): string {
+  return format(date, 'yyyy-MM');
+}
+
+/** Đọc tháng hợp lệ từ query `?month=yyyy-MM`; không hợp lệ hoặc ở tương lai thì về tháng hiện tại. */
+export function resolveMonthParam(raw: string | null): string {
+  const currentStart = startOfMonth(new Date());
+  const current = monthKey(currentStart);
+  if (!raw || !MONTH_PARAM_REGEX.test(raw)) return current;
+  const parsed = parse(raw, 'yyyy-MM', new Date());
+  if (!isValid(parsed) || isAfter(parsed, currentStart)) return current;
+  return raw;
 }

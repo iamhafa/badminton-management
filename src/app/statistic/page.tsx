@@ -14,14 +14,9 @@ import StatisticsSkeleton from './components/StatisticsSkeleton';
 import StatisticsStatTile from './components/StatisticsStatTile';
 import { useStatisticPage } from './hook/use-statistic-page';
 import { WEEKDAY_HEADERS } from './utils/calendar';
-import { TLeaderboard } from './utils/stats';
+import { average, formatAverage, type TLeaderboard } from './utils/stats';
 
-/** 1 chữ số thập phân kiểu Việt Nam, VD: 5,2. */
-function formatAverage(value: number): string {
-  return value.toLocaleString('vi-VN', { maximumFractionDigits: 1 });
-}
-
-export default function StatisticsPage() {
+export default function StatisticPage() {
   const {
     cloudOnline,
     loading,
@@ -46,8 +41,6 @@ export default function StatisticsPage() {
     showAllSessions,
     leaderboards,
   } = useStatisticPage();
-
-  const average = (value: number): number => (figures.sessionCount ? value / figures.sessionCount : 0);
 
   return (
     <section className="mx-auto flex w-full max-w-5xl flex-col gap-3">
@@ -125,19 +118,19 @@ export default function StatisticsPage() {
               icon={Wallet}
               label="Tổng chi phí"
               value={formatVND(figures.totalCost)}
-              hint={`~${formatVND(average(figures.totalCost))} / buổi`}
+              hint={`~${formatVND(average(figures.totalCost, figures.sessionCount))} / buổi`}
             />
             <StatisticsStatTile
               icon={UsersRound}
               label="Lượt tham gia"
               value={String(figures.participantCount)}
-              hint={`${formatAverage(average(figures.participantCount))} người / buổi`}
+              hint={`${formatAverage(average(figures.participantCount, figures.sessionCount))} người / buổi`}
             />
             <StatisticsStatTile
               icon={Feather}
               label="Cầu đã dùng"
               value={`${figures.shuttlesUsed} quả`}
-              hint={`${formatAverage(average(figures.shuttlesUsed))} quả / buổi`}
+              hint={`${formatAverage(average(figures.shuttlesUsed, figures.sessionCount))} quả / buổi`}
             />
           </div>
 
