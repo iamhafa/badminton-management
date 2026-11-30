@@ -108,16 +108,48 @@ export default function HistorySessionCard({
               Trần nữ {formatVND(bill.female_cap)} · Lưu lúc {formatDateTimeVN(bill.created_at)}
             </p>
 
-            <div className="flex flex-col gap-1 rounded-lg border border-gray-200 px-3 py-2">
-              <span className="text-xs text-gray-700">Người đã thanh toán trước (tiền sân và tiền cầu)</span>
-              <div className="flex items-center gap-2">
-                <span className="min-w-0 flex-1 text-sm font-medium wrap-break-word text-gray-900">
-                  {prepayer?.name ?? 'Chưa ghi nhận'}
-                </span>
-                <div className="shrink-0">
-                  <HistoryPrepayerEditor bill={bill} cloudOnline={cloudOnline} onConfirm={onSetPrepayer} />
+            <div
+              className={cn(
+                'flex flex-col gap-1.5 rounded-lg border px-3 py-2.5',
+                prepayer ? 'border-emerald-200/80 bg-emerald-50/40' : 'border-dashed border-gray-300 bg-gray-50/60',
+              )}
+            >
+              <div className="flex items-center justify-between gap-2.5">
+                <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                  <span
+                    className={cn(
+                      'flex size-8 shrink-0 items-center justify-center rounded-md',
+                      prepayer ? 'bg-emerald-100/80 text-emerald-700' : 'bg-gray-200/70 text-gray-500',
+                    )}
+                    aria-hidden
+                  >
+                    <Wallet className="size-4" />
+                  </span>
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <span
+                      className={cn(
+                        'text-[11px] leading-tight font-medium',
+                        prepayer ? 'text-emerald-800/80' : 'text-muted-foreground',
+                      )}
+                    >
+                      Trả trước sân &amp; cầu
+                    </span>
+                    <span
+                      className={cn(
+                        'truncate text-sm',
+                        prepayer ? 'font-semibold text-gray-900' : 'font-medium text-muted-foreground italic',
+                      )}
+                    >
+                      {prepayer?.name ?? 'Chưa ghi nhận'}
+                    </span>
+                  </div>
                 </div>
+                <HistoryPrepayerEditor bill={bill} cloudOnline={cloudOnline} onConfirm={onSetPrepayer} />
               </div>
+              <p className={cn('text-[11px] leading-relaxed', prepayer ? 'text-emerald-900/75' : 'text-muted-foreground')}>
+                Người này đã đặt và trả trước tiền sân, tiền cầu. Phần tiền chơi của họ tự được tính là đã trả, những người còn
+                lại chuyển khoản cho họ.
+              </p>
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

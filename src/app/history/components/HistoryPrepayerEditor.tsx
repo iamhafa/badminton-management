@@ -15,11 +15,12 @@ import { Button } from '@/components/ui/button';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import type { TSession, TSessionPlayer } from '@/types/session.type';
 import { Can } from '@casl/react';
-import { isEmpty } from 'lodash';
+import { isEmpty, isNull } from 'lodash';
 import { Pencil } from 'lucide-react';
 import { type ChangeEvent, useState } from 'react';
+import { prepayerOf } from '../utils/prepayer';
 
-const PREPAYER_LABEL = 'Người đã thanh toán trước (tiền sân và tiền cầu)';
+const PREPAYER_LABEL = 'Người đã thanh toán trước';
 
 interface HistoryPrepayerEditorProps {
   bill: TSession;
@@ -44,6 +45,7 @@ export function HistoryPrepayerEditor({ bill, cloudOnline, onConfirm }: HistoryP
   const [open, setOpen] = useState<boolean>(false);
   const [draft, setDraft] = useState<string>('');
   const selectId = `history-prepayer-${bill.id}`;
+  const hasPrepayer: boolean = !isNull(prepayerOf(bill));
 
   const handleOpen = (): void => {
     // Prepayer trỏ tới người không còn trong buổi thì coi như "Chưa ghi nhận".
@@ -56,15 +58,15 @@ export function HistoryPrepayerEditor({ bill, cloudOnline, onConfirm }: HistoryP
     <Can<AppAbility> I="session:write" a="App">
       <Button
         type="button"
-        variant="outline"
+        variant="ghost"
         size="sm"
         onClick={handleOpen}
         disabled={!cloudOnline}
         aria-label="Sửa người đã thanh toán trước"
-        className="h-10 shrink-0 px-3"
+        className="h-9 min-w-[44px] shrink-0 gap-1.5 border border-transparent px-2.5 text-xs font-medium text-gray-600 hover:border-gray-200 hover:bg-white/80 hover:text-gray-900"
       >
-        <Pencil aria-hidden />
-        Sửa
+        <Pencil className="size-3.5" aria-hidden />
+        {hasPrepayer ? 'Đổi' : 'Chọn'}
       </Button>
       <AlertDialog open={open} onOpenChange={setOpen}>
         <AlertDialogContent>
@@ -74,7 +76,7 @@ export function HistoryPrepayerEditor({ bill, cloudOnline, onConfirm }: HistoryP
           </AlertDialogHeader>
           <div className="flex flex-col gap-2">
             <label htmlFor={selectId} className="text-xs font-semibold text-gray-700">
-              {PREPAYER_LABEL}
+              Thành viên trong buổi
             </label>
             <NativeSelect
               id={selectId}
