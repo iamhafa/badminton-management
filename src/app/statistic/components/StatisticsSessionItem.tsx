@@ -1,6 +1,6 @@
-import { formatVND } from '@/utils/format';
+import { formatVND } from '@/utils/format.util';
 import { cn } from 'cn';
-import type { TStatisticsSessionRow } from '../utils/stats';
+import type { TStatisticsSessionRow } from '../utils/stats.util';
 
 /** 1 buổi chơi trong danh sách dưới lịch: ngày, nhóm, sân và chi phí. */
 export default function StatisticsSessionItem({ session }: { session: TStatisticsSessionRow }) {

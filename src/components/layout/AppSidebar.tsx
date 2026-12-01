@@ -19,7 +19,7 @@ import {
 } from '@/components/ui/sidebar';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { useConnectionStore, type CloudStatus, type ConnectionState } from '@/store/connection.store';
+import { useConnectionStore, type CloudStatus, type ConnectionState } from '@/stores/connection.store';
 import { Can } from '@casl/react';
 import { cn } from 'cn';
 import {

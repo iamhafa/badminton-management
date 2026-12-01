@@ -6,7 +6,8 @@ import { HistoryAllSettled, HistoryEmpty, HistorySkeleton } from './components/H
 import HistoryMonthHeader from './components/HistoryMonthHeader';
 import HistorySessionCard from './components/HistorySessionCard';
 import { useHistoryPage } from './hook/use-history-page';
-import { ALL_GROUPS } from './utils/filter';
+import { ALL_GROUPS, TGroupFilterOption } from './utils/filter.util';
+import { TSession } from '@/types/session.type';
 
 export default function HistoryPage() {
   const {
@@ -45,7 +46,14 @@ export default function HistoryPage() {
           {filterOptions.length > 1 && (
             <fieldset className="flex min-w-0 flex-wrap gap-1.5">
               <legend className="sr-only">Lọc theo nhóm</legend>
-              {[{ id: ALL_GROUPS, name: 'Tất cả', count: totalCount }, ...filterOptions].map((opt) => (
+              {[
+                {
+                  id: ALL_GROUPS,
+                  name: 'Tất cả',
+                  count: totalCount,
+                },
+                ...filterOptions,
+              ].map((opt: TGroupFilterOption) => (
                 <button
                   key={opt.id}
                   type="button"
@@ -102,7 +110,7 @@ export default function HistoryPage() {
                 outstanding={month.outstanding}
               />
               <ul className="flex flex-col gap-2.5">
-                {month.sessions.map((bill) => (
+                {month.sessions.map((bill: TSession) => (
                   <li key={bill.id}>
                     <HistorySessionCard
                       bill={bill}
@@ -111,10 +119,10 @@ export default function HistoryPage() {
                       onExpandedChange={(open) => setExpandedId(open ? (bill.id ?? null) : null)}
                       deleting={deletingId === bill.id}
                       cloudOnline={cloudOnline}
-                      onDelete={() => void removeSession(bill)}
-                      onSetPayment={(playerId, paid) => void setPayment(bill, playerId, paid)}
-                      onMarkAllPaid={() => void markAllPaid(bill)}
-                      onSetPrepayer={(id) => void updateSessionPrepayer(bill, id)}
+                      onDelete={() => removeSession(bill)}
+                      onSetPayment={(playerId, paid) => setPayment(bill, playerId, paid)}
+                      onMarkAllPaid={() => markAllPaid(bill)}
+                      onSetPrepayer={(id) => updateSessionPrepayer(bill, id)}
                     />
                   </li>
                 ))}

@@ -8,8 +8,7 @@ import { MapPin, Pencil, Plus, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import SettingsCourtForm from './components/SettingsCourtForm';
 import { useCourtsPage } from './hook/use-courts-page';
-import type { CourtDraft } from './schema/court.schema';
-const NEW_COURT_DRAFT: CourtDraft = { name: '', address: '' };
+import { NEW_COURT_DRAFT } from './utils/draft.util';
 
 export default function CourtsPage() {
   const {
@@ -28,6 +27,7 @@ export default function CourtsPage() {
     handleSaveEdit,
     handleDelete,
   } = useCourtsPage();
+
   return (
     <div className="flex flex-col gap-4">
       <Card>
@@ -72,7 +72,10 @@ export default function CourtsPage() {
                   return (
                     <li key={court.id} className="py-3 first:pt-0 last:pb-0">
                       <SettingsCourtForm
-                        initial={{ name: court.name, address: court.address }}
+                        initial={{
+                          name: court.name,
+                          address: court.address,
+                        }}
                         submitLabel="Lưu"
                         disabled={disabled}
                         onSubmit={(draft) => handleSaveEdit(court, draft)}

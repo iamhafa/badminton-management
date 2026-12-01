@@ -4,7 +4,7 @@ import type { TSessionPlayer } from '@/types/session.type';
 import { cn } from 'cn';
 import { isNull } from 'lodash';
 import { Check } from 'lucide-react';
-import { formatPaidAt, needsPayment } from '../utils/payment';
+import { formatPaidAt, needsPayment } from '../utils/payment.util';
 
 interface HistoryPaymentControlProps {
   player: TSessionPlayer;

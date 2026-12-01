@@ -1,6 +1,6 @@
 import { GenderTag } from '@/components/common/RoleBadge';
 import { cn } from 'cn';
-import type { TAttendanceTier } from '../utils/stats';
+import type { TAttendanceTier } from '../utils/stats.util';
 import StatisticsMedal from './StatisticsMedal';
 
 /** Nền / viền theo hạng của mức: vàng, bạc, đồng cho 3 mức đầu; còn lại xám. */

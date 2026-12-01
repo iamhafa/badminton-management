@@ -1,6 +1,6 @@
 import type { TGroup } from '@/types/group.type';
 import type { TSession } from '@/types/session.type';
-import { sessionGroupKey, UNKNOWN_GROUP } from '@/utils/session';
+import { sessionGroupKey, UNKNOWN_GROUP } from '@/utils/session.util';
 // Các hàm thuần cho bộ lọc theo nhóm của màn hình lịch sử.
 /** Giá trị bộ lọc "Tất cả nhóm". */
 export const ALL_GROUPS = '__all__';
@@ -36,4 +36,4 @@ export function filterSessionsByGroup(sessions: TSession[], groupKey: string): T
 }
 
 // Dùng chung với màn hình Thống kê nên nằm trong `src/utils/session.ts`; export lại để code trang Lịch sử không đổi.
-export { sessionGroupKey, sessionGroupName } from '@/utils/session';
+export { sessionGroupKey, sessionGroupName } from '@/utils/session.util';

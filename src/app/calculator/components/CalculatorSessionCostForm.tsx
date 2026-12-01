@@ -11,13 +11,13 @@ import type { TGroup } from '@/types/group.type';
 import type { TParticipant } from '@/types/player.type';
 import type { TSessionInput } from '@/types/session.type';
 import type { TShuttlecock } from '@/types/shuttlecock.type';
-import { getWeekdayVN } from '@/utils/date';
-import { formatVND, SHUTTLES_PER_TUBE } from '@/utils/format';
+import { getWeekdayVN } from '@/utils/date.util';
+import { formatVND, SHUTTLES_PER_TUBE } from '@/utils/format.util';
 import { cn } from 'cn';
 import { CalendarDays, Droplet, Feather, Grid2X2, MapPin, Minus, Plus, RotateCcw, UsersRound, Venus } from 'lucide-react';
 import Link from 'next/link';
 import { ChangeEvent, useId } from 'react';
-import { participantOptionLabel } from '../utils/participant-option-label';
+import { participantOptionLabel } from '../utils/participant-option-label.util';
 
 const COURT_FEE_PRESETS: number[] = [240000, 280000, 300000, 360000];
 const WATER_FEE_PRESETS: number[] = [35000, 40000, 50000];

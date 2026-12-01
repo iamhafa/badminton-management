@@ -1,6 +1,6 @@
 import type { TParticipant } from '@/types/player.type';
 import type { TSessionDraft, TSessionInput } from '@/types/session.type';
-import { SHUTTLES_PER_TUBE } from '@/utils/format';
+import { SHUTTLES_PER_TUBE } from '@/utils/format.util';
 
 // Các phép tính tiền của 1 buổi chơi. Hàm thuần (không dùng React), nên kiểm thử và dùng lại được ở nơi khác.
 // Kết quả có đúng hình dạng của bảng `sessions` + `session_players` để lưu thẳng vào database.

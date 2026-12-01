@@ -4,15 +4,15 @@ import { toast } from '@/components/ui/toast';
 import { useQueryCourts } from '@/hook/use-query-court';
 import { useMutateDeleteGroup, useMutateSaveGroup, useQueryGroups } from '@/hook/use-query-group';
 import { useQuerySessions } from '@/hook/use-query-session';
-import { confirm } from '@/store/confirm.store';
-import { ConnectionState, useConnectionStore } from '@/store/connection.store';
+import { confirm } from '@/stores/confirm.store';
+import { ConnectionState, useConnectionStore } from '@/stores/connection.store';
 import type { TGroup, TGroupSave } from '@/types/group.type';
-import { nowIso } from '@/utils/date';
-import { errorMessage } from '@/utils/error';
+import { nowIso } from '@/utils/date.util';
+import { errorMessage } from '@/utils/error.util';
 import { useRouter } from 'next/navigation';
 import { useBoolean } from 'usehooks-ts';
 import type { GroupDraft } from '../schema/group.schema';
-import { deleteGroupConfirmOptions } from '../utils/delete-group';
+import { deleteGroupConfirmOptions } from '../utils/delete-group.util';
 
 /** State và thao tác của trang danh sách nhóm. `page.tsx` chỉ lo hiển thị. */
 export function useGroupsPage() {

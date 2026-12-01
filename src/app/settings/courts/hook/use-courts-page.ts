@@ -3,12 +3,12 @@
 import { toast } from '@/components/ui/toast';
 import { useMutateDeleteCourt, useMutateSaveCourt, useQueryCourts } from '@/hook/use-query-court';
 import { useQueryGroups } from '@/hook/use-query-group';
-import { confirm } from '@/store/confirm.store';
-import { ConnectionState, useConnectionStore } from '@/store/connection.store';
+import { confirm } from '@/stores/confirm.store';
+import { ConnectionState, useConnectionStore } from '@/stores/connection.store';
 import type { TCourt } from '@/types/court.type';
 import type { TGroup } from '@/types/group.type';
-import { nowIso } from '@/utils/date';
-import { errorMessage } from '@/utils/error';
+import { nowIso } from '@/utils/date.util';
+import { errorMessage } from '@/utils/error.util';
 import { useState } from 'react';
 import type { CourtDraft } from '../schema/court.schema';
 /** State và thao tác của trang Sân cầu lông. `page.tsx` chỉ lo hiển thị. */

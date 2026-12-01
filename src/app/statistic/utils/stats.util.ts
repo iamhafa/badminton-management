@@ -1,12 +1,12 @@
 import type { TGroup } from '@/types/group.type';
 import type { Gender, TMember } from '@/types/player.type';
 import type { TSession } from '@/types/session.type';
-import { parseIsoDate } from '@/utils/date';
-import { countPlayers, sessionGroupKey, UNKNOWN_GROUP } from '@/utils/session';
+import { parseIsoDate } from '@/utils/date.util';
+import { countPlayers, sessionGroupKey, UNKNOWN_GROUP } from '@/utils/session.util';
 import { format } from 'date-fns';
 import { vi } from 'date-fns/locale';
-import { buildMonthGrid } from './calendar';
-import { groupColor, type TGroupColor } from './color';
+import { buildMonthGrid } from './calendar.util';
+import { groupColor, type TGroupColor } from './color.util';
 
 // Các hàm thuần tính số liệu cho màn hình Thống kê từ các buổi chơi của 1 tháng.
 

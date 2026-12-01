@@ -3,7 +3,7 @@ export default function StatisticsSkeleton() {
   return (
     <div role="status" aria-label="Đang tải thống kê" className="flex animate-pulse flex-col gap-3">
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {Array.from({ length: 4 }, (_, i) => (
+        {Array.from({ length: 4 }, (_, i: number) => (
           <div key={i} className="flex flex-col gap-2 rounded-xl border border-gray-100 bg-white p-3 shadow-sm">
             <div className="h-3 w-1/2 rounded bg-gray-100" />
             <div className="h-5 w-2/3 rounded bg-gray-100" />

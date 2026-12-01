@@ -10,7 +10,7 @@ import { isNull, isUndefined } from 'lodash';
 import { Pencil, Wallet, X } from 'lucide-react';
 import { useId, useMemo } from 'react';
 import { useBoolean } from 'usehooks-ts';
-import type { TPrepayerResolution } from '../utils/prepayer';
+import type { TPrepayerResolution } from '../utils/prepayer.util';
 
 interface CalculatorPrepayerPickerProps {
   /** Thành viên cố định của nhóm, theo thứ tự lưới thành viên. */
@@ -127,7 +127,7 @@ export function CalculatorPrepayerPicker({ roster, rolesById, selectedIds, prepa
             </div>
             {prepayer.isParticipating ? (
               <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
-                Trả trước
+                Đã trả trước
               </span>
             ) : null}
           </div>

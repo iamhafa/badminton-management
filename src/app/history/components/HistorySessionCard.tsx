@@ -8,9 +8,9 @@ import { Card } from '@/components/ui/card';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import type { Gender } from '@/types/player.type';
 import type { TSession, TSessionPlayer } from '@/types/session.type';
-import { formatDateTimeVN } from '@/utils/date';
-import { describePayable, formatVND } from '@/utils/format';
-import { countPlayers } from '@/utils/session';
+import { formatDateTimeVN } from '@/utils/date.util';
+import { describePayable, formatVND } from '@/utils/format.util';
+import { countPlayers } from '@/utils/session.util';
 import { Can } from '@casl/react';
 import { cn } from 'cn';
 import { isNull } from 'lodash';
@@ -20,6 +20,7 @@ import {
   CircleCheck,
   Droplet,
   Feather,
+  GlassWater,
   Grid2X2,
   LoaderCircle,
   MapPin,
@@ -29,9 +30,9 @@ import {
   Wallet,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { sessionDateParts } from '../utils/month';
-import { formatPaidAt, getPaymentSummary, type TPaymentSummary } from '../utils/payment';
-import { prepayerOf } from '../utils/prepayer';
+import { sessionDateParts } from '../utils/month.util';
+import { formatPaidAt, getPaymentSummary, type TPaymentSummary } from '../utils/payment.util';
+import { prepayerOf } from '../utils/prepayer.util';
 import HistoryPaymentControl from './HistoryPaymentControl';
 import { HistoryPrepayerEditor } from './HistoryPrepayerEditor';
 
@@ -350,7 +351,7 @@ function PlayerColumn({ gender, players, bill, paymentDisabled, onSetPayment }: 
 
           return (
             <li key={player.player_id} className="flex items-center gap-2 px-2.5 py-2 text-sm">
-              <div className="flex min-w-0 flex-1 flex-col">
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
                   <span className={cn('truncate font-medium', isPaid ? 'font-normal text-gray-500' : 'text-gray-900')}>
                     {player.name}
@@ -373,21 +374,25 @@ function PlayerColumn({ gender, players, bill, paymentDisabled, onSetPayment }: 
                             : 'text-muted-foreground',
                       )}
                     >
-                      {player.guest_source === 'FACEBOOK' ? 'vãng lai FB' : 'vãng lai'}
+                      {player.guest_source === 'FACEBOOK' ? 'Vãng lai FB' : 'Vãng lai'}
                     </span>
                   )}
                 </div>
                 {(isPrepayer || player.water_credit > 0) && (
                   <div className="flex flex-wrap items-center gap-1">
                     {isPrepayer && (
-                      <span className="flex shrink-0 items-center gap-0.5 rounded border border-emerald-200 bg-emerald-50 px-1.5 text-[11px] font-semibold text-emerald-800">
+                      <span className="flex shrink-0 items-center gap-0.5 rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-800">
                         <Wallet className="size-3" aria-hidden />
                         Đã trả trước
                       </span>
                     )}
                     {player.water_credit > 0 && (
-                      <span className={cn('text-xs', isPaid ? 'text-gray-500' : 'text-amber-600')}>
-                        ứng nước {formatVND(player.water_credit)}
+                      <span
+                        title={`Ứng tiền nước ${formatVND(player.water_credit)}`}
+                        className="flex shrink-0 items-center gap-0.5 rounded border border-sky-200 bg-sky-50 px-1.5 py-0.5 text-[11px] font-semibold text-sky-800"
+                      >
+                        <GlassWater className="size-3" aria-hidden />
+                        Ứng tiền nước
                       </span>
                     )}
                   </div>

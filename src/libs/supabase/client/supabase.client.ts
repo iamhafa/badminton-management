@@ -1,4 +1,4 @@
-import { errorMessage } from '@/utils/error';
+import { errorMessage } from '@/utils/error.util';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import type { Database } from '../types/database.type';

@@ -1,5 +1,5 @@
 import { cn } from 'cn';
-import type { TGroupColor } from '../utils/color';
+import type { TGroupColor } from '../utils/color.util';
 
 interface StatisticsCalendarDayProps {
   day: number;

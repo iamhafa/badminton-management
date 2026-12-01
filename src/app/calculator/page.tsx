@@ -7,13 +7,13 @@ import { useQueryGroups } from '@/hook/use-query-group';
 import { useQueryRoles } from '@/hook/use-query-role';
 import { useMutateSaveSession } from '@/hook/use-query-session';
 import { useQueryShuttlecocks } from '@/hook/use-query-shuttlecock';
-import { confirm } from '@/store/confirm.store';
-import { ConnectionState, useConnectionStore } from '@/store/connection.store';
+import { confirm } from '@/stores/confirm.store';
+import { ConnectionState, useConnectionStore } from '@/stores/connection.store';
 import type { TGroup } from '@/types/group.type';
 import type { TParticipant } from '@/types/player.type';
 import type { TSessionDraft, TSessionInput } from '@/types/session.type';
-import { errorMessage } from '@/utils/error';
-import { formatVND } from '@/utils/format';
+import { errorMessage } from '@/utils/error.util';
+import { formatVND } from '@/utils/format.util';
 import { useRouter } from 'next/navigation';
 import { isEmpty } from 'lodash';
 import { useMemo, useRef, useState } from 'react';
@@ -22,7 +22,7 @@ import CalculatorBillSummaryCard from './components/CalculatorBillSummaryCard';
 import CalculatorParticipantSelector from './components/CalculatorParticipantSelector';
 import CalculatorSessionCostForm from './components/CalculatorSessionCostForm';
 import { useCalculator } from './hook/use-calculator';
-import { isPrepayerBlockingSave } from './utils/prepayer';
+import { isPrepayerBlockingSave } from './utils/prepayer.util';
 
 export default function CalculatorPage() {
   const router = useRouter();

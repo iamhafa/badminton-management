@@ -8,15 +8,7 @@ import { Plus } from 'lucide-react';
 import SettingsRoleCard from './components/SettingsRoleCard';
 import SettingsRoleForm from './components/SettingsRoleForm';
 import { useRolesPage } from './hook/use-roles-page';
-import type { RoleFormValues } from './schema/role.schema';
-
-const NEW_ROLE_DRAFT: RoleFormValues = {
-  name: '',
-  description: '',
-  color: 'slate',
-  icon: '',
-  permissions: [],
-};
+import { NEW_ROLE_DRAFT } from './utils/draft.util';
 
 export default function RolesPage() {
   const {

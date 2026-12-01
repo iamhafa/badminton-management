@@ -2,7 +2,7 @@
 
 import ReloadButton from '@/components/common/ReloadButton';
 import { Button } from '@/components/ui/button';
-import { formatVND } from '@/utils/format';
+import { formatVND } from '@/utils/format.util';
 import { cn } from 'cn';
 import { CalendarDays, ChevronLeft, ChevronRight, Feather, UsersRound, Wallet } from 'lucide-react';
 import StatisticsAttendanceChart from './components/StatisticsAttendanceChart';
@@ -12,9 +12,9 @@ import StatisticsLeaderboard from './components/StatisticsLeaderboard';
 import StatisticsSessionItem from './components/StatisticsSessionItem';
 import StatisticsSkeleton from './components/StatisticsSkeleton';
 import StatisticsStatTile from './components/StatisticsStatTile';
-import { useStatisticPage } from './hook/use-statistic-page';
-import { WEEKDAY_HEADERS } from './utils/calendar';
-import { average, formatAverage, type TLeaderboard } from './utils/stats';
+import { TStatisticsGroupOption, useStatisticPage } from './hook/use-statistic-page';
+import { WEEKDAY_HEADERS } from './utils/calendar.util';
+import { average, formatAverage, type TLeaderboard } from './utils/stats.util';
 
 export default function StatisticPage() {
   const {
@@ -79,7 +79,7 @@ export default function StatisticPage() {
       {/* Lọc theo nhóm, cùng kiểu với trang Lịch sử */}
       <fieldset className="flex min-w-0 flex-wrap gap-1.5">
         <legend className="sr-only">Lọc theo nhóm</legend>
-        {groupOptions.map((opt) => (
+        {groupOptions.map((opt: TStatisticsGroupOption) => (
           <button
             key={opt.id}
             type="button"

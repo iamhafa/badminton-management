@@ -1,6 +1,6 @@
 import { cn } from 'cn';
 import { Trophy } from 'lucide-react';
-import { joinNames, type TLeaderboard } from '../utils/stats';
+import { joinNames, type TLeaderboard } from '../utils/stats.util';
 import StatisticsAttendanceTier from './StatisticsAttendanceTier';
 
 /**

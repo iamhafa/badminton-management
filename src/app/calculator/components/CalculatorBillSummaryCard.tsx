@@ -3,13 +3,15 @@
 import RoleBadge from '@/components/common/RoleBadge';
 import { Button } from '@/components/ui/button';
 import type { TSessionDraft } from '@/types/session.type';
-import { buildSessionTitle } from '@/utils/date';
-import { describePayable, formatVND } from '@/utils/format';
-import { countPlayers, sumRoundedPayable } from '@/utils/session';
+import { buildSessionTitle } from '@/utils/date.util';
+import { describePayable, formatVND } from '@/utils/format.util';
+import { countPlayers, sumRoundedPayable } from '@/utils/session.util';
 import { cn } from 'cn';
-import { isUndefined } from 'lodash';
-import { CalendarDays, Clock, LoaderCircle, MapPin, Save, UsersRound, Wallet } from 'lucide-react';
+import { isUndefined, partition } from 'lodash';
+import { CalendarDays, Clock, GlassWater, LoaderCircle, MapPin, Save, UserPlus, UsersRound, Wallet } from 'lucide-react';
 import { useBoolean } from 'usehooks-ts';
+
+type TSessionPlayerDraft = TSessionDraft['session_players'][number];
 
 interface CalculatorBillSummaryCardProps {
   bill: TSessionDraft;
@@ -30,7 +32,14 @@ export default function CalculatorBillSummaryCard({
   const players = bill.session_players;
   const { totalCount, maleCount, femaleCount } = countPlayers(players);
   const hasPlayers: boolean = totalCount > 0;
-  const collected: number = sumRoundedPayable(players);
+  // Người đã trả trước sân + cầu: không đóng thêm, thu lại tiền của những người còn lại
+  const prepayer: TSessionPlayerDraft | undefined = players.find((p) => p.player_id === bill.prepayer_id);
+  const others: TSessionPlayerDraft[] = prepayer ? players.filter((p) => p.player_id !== prepayer.player_id) : players;
+  const collected: number = sumRoundedPayable(others);
+  const prepayerReceives: number = collected;
+  const prepayerPayerCount: number = others.filter((p) => p.rounded_payable > 0).length;
+  // Tách vãng lai thành nhóm riêng ở cuối danh sách để dễ phân biệt với thành viên cố định
+  const [guests, regulars] = partition(players, (p: TSessionPlayerDraft) => p.type === 'GUEST');
   const avgPerPerson: number = hasPlayers ? Math.round(bill.total_cost / totalCount) : 0;
   const isCapInEffect: boolean = maleCount > 0 && femaleCount > 0 && bill.rounded_female_unit < bill.rounded_male_unit;
   const canSave: boolean = hasPlayers && !saving && cloudOnline && !saveBlockedReason;
@@ -174,54 +183,48 @@ export default function CalculatorBillSummaryCard({
                 </span>
                 <span className="shrink-0 whitespace-nowrap uppercase text-[#059669]">Số tiền cần đóng</span>
               </div>
-              <ul className="max-h-120 divide-y divide-gray-100 overflow-y-auto pr-1">
-                {players.map((p) => (
-                  <li key={p.player_id} className="flex items-center justify-between py-2 text-sm">
-                    <div className="flex flex-wrap items-center gap-1.5 min-w-0 pr-2">
-                      <span className="font-semibold text-gray-900 truncate">{p.name}</span>
-                      <RoleBadge name={p.role} color={p.role_color} icon={p.role_icon} />
-                      <span
-                        className={cn(
-                          'shrink-0 rounded px-1.5 py-0.5 text-[11px] font-bold',
-                          p.gender === 'MALE' ? 'bg-blue-100 text-blue-700' : 'bg-pink-100 text-pink-700',
-                        )}
-                      >
-                        {p.gender === 'MALE' ? 'Nam' : 'Nữ'}
+              {/* Mobile: không cuộn lồng trong thẻ (trang đã cuộn); desktop thẻ dính nên giới hạn chiều cao */}
+              <div className="lg:max-h-120 lg:overflow-y-auto lg:pr-1">
+                <ul aria-label="Thành viên cố định" className="divide-y divide-gray-100">
+                  {regulars.map((p) => (
+                    <PlayerRow key={p.player_id} player={p} bill={bill} />
+                  ))}
+                </ul>
+                {guests.length > 0 && (
+                  <section aria-labelledby="bill-guests-title" className="mt-2">
+                    <h3
+                      id="bill-guests-title"
+                      className="flex items-center gap-1.5 border-t border-[#fed7aa] pt-2 pb-1 text-[11px] font-bold uppercase tracking-wider text-[#c2410c]"
+                    >
+                      <UserPlus className="size-3.5" aria-hidden />
+                      Vãng lai
+                      <span className="rounded-md bg-[#ffedd5] px-1.5 py-0.5 text-[11px] normal-case tracking-normal">
+                        {guests.length} người
                       </span>
-                      {p.type === 'GUEST' && (
-                        <span
-                          className={cn(
-                            'shrink-0 rounded px-1.5 py-0.5 text-[11px] font-medium',
-                            p.guest_source === 'FACEBOOK'
-                              ? 'border border-blue-200 bg-blue-50 font-semibold text-[#1877f2]'
-                              : 'border border-gray-200 bg-gray-100 text-gray-600',
-                          )}
-                        >
-                          {p.guest_source === 'FACEBOOK' ? 'vãng lai FB' : 'vãng lai'}
-                        </span>
-                      )}
-                      {!p.drinks_water && bill.water_fee > 0 && (
-                        <span className="shrink-0 rounded bg-gray-100 px-1.5 py-0.5 text-[11px] font-medium text-gray-600">
-                          K.nước
-                        </span>
-                      )}
-                      {p.player_id === bill.prepayer_id && (
-                        <span className="flex shrink-0 items-center gap-0.5 rounded border border-emerald-200 bg-emerald-50 px-1.5 text-[11px] font-semibold text-emerald-800">
-                          <Wallet className="size-3" aria-hidden />
-                          Đã trả trước
-                        </span>
-                      )}
-                      {p.water_credit > 0 && (
-                        <span className="shrink-0 text-[11px] font-medium text-amber-700">(ứng {formatVND(p.water_credit)})</span>
-                      )}
-                    </div>
-                    <span className={cn('shrink-0 font-bold', p.rounded_payable < 0 ? 'text-amber-600' : 'text-gray-900')}>
-                      {describePayable(p.rounded_payable)}
+                    </h3>
+                    <ul aria-labelledby="bill-guests-title" className="flex flex-col gap-1">
+                      {guests.map((p) => (
+                        <PlayerRow key={p.player_id} player={p} bill={bill} />
+                      ))}
+                    </ul>
+                  </section>
+                )}
+              </div>
+              {prepayer && prepayerReceives > 0 && (
+                <div className="mt-2 flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5">
+                  <Wallet className="mt-0.5 size-4 shrink-0 text-emerald-700" aria-hidden />
+                  <div className="flex min-w-0 flex-col">
+                    <span className="text-sm font-semibold text-emerald-900">
+                      {prepayer.name} nhận lại {formatVND(prepayerReceives)} từ {prepayerPayerCount} người
                     </span>
-                  </li>
-                ))}
-              </ul>
-              <RoundingNote bill={bill} collected={collected} />
+                    <span className="text-[11px] text-emerald-800">
+                      Mọi người chuyển khoản cho {prepayer.name}. Phần của {prepayer.name} (
+                      {formatVND(prepayer.rounded_payable + prepayer.water_credit)}) nằm trong số tiền đã trả trước.
+                    </span>
+                  </div>
+                </div>
+              )}
+              <RoundingNote bill={bill} collected={collected} prepayer={prepayer} />
             </>
           ) : (
             <p className="text-center py-4 text-xs text-gray-500">Chọn thành viên hoặc thêm vãng lai để tính tiền.</p>
@@ -252,26 +255,121 @@ export default function CalculatorBillSummaryCard({
   );
 }
 
+const TAG_CLASS = 'flex shrink-0 items-center gap-0.5 rounded border px-1.5 py-0.5 text-[11px] font-semibold';
+
+/**
+ * 1 dòng người chơi. Dòng 1: tên + vai trò + giới tính, bên phải là số tiền.
+ * Dòng 2 (nếu có): các nhãn còn lại, trải hết chiều rộng. Vãng lai có nền cam nhạt và vạch cam bên trái.
+ */
+function PlayerRow({ player: p, bill }: { player: TSessionPlayerDraft; bill: TSessionDraft }) {
+  const isPrepayer: boolean = p.player_id === bill.prepayer_id;
+  const isGuest: boolean = p.type === 'GUEST';
+  const noWater: boolean = !p.drinks_water && bill.water_fee > 0;
+  const hasExtraTags: boolean = isGuest || noWater || isPrepayer || p.water_credit > 0;
+
+  return (
+    <li
+      className={cn(
+        'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 text-sm',
+        isGuest ? 'rounded-lg border-l-[3px] border-[#fb923c] bg-[#fff7ed] py-2 pr-2 pl-2.5' : 'py-2',
+      )}
+    >
+      {/* Dòng 1: tên + vai trò + giới tính */}
+      <div className="col-start-1 row-start-1 flex min-w-0 flex-wrap items-center gap-1">
+        <span className="min-w-0 font-semibold wrap-break-word text-gray-900">{p.name}</span>
+        <RoleBadge name={p.role} color={p.role_color} icon={p.role_icon} />
+        <span
+          className={cn(
+            'shrink-0 rounded px-1.5 py-0.5 text-[11px] font-bold',
+            p.gender === 'MALE' ? 'bg-blue-100 text-blue-700' : 'bg-pink-100 text-pink-700',
+          )}
+        >
+          {p.gender === 'MALE' ? 'Nam' : 'Nữ'}
+        </span>
+      </div>
+
+      {/* Số tiền: chỉ chiếm dòng 1 để dòng nhãn nằm sát ngay dưới tên */}
+      {isPrepayer ? (
+        <span className="col-start-2 row-start-1 whitespace-nowrap text-right text-xs font-bold text-emerald-700">
+          Không cần đóng
+        </span>
+      ) : (
+        <span
+          className={cn(
+            'col-start-2 row-start-1 text-right font-bold',
+            p.rounded_payable < 0 ? 'text-amber-600' : 'text-gray-900',
+          )}
+        >
+          {describePayable(p.rounded_payable)}
+        </span>
+      )}
+
+      {/* Dòng 2: các nhãn còn lại */}
+      {hasExtraTags && (
+        <div className="col-span-2 row-start-2 flex flex-wrap items-center gap-1">
+          {isPrepayer && (
+            <span className={cn(TAG_CLASS, 'border-emerald-200 bg-emerald-50 text-emerald-800')}>
+              <Wallet className="size-3" aria-hidden />
+              Đã trả trước
+            </span>
+          )}
+          {p.water_credit > 0 && (
+            <span className={cn(TAG_CLASS, 'border-sky-200 bg-sky-50 text-sky-800')}>
+              <GlassWater className="size-3" aria-hidden />
+              Ứng tiền nước
+            </span>
+          )}
+          {isGuest && (
+            <span
+              className={cn(
+                TAG_CLASS,
+                p.guest_source === 'FACEBOOK'
+                  ? 'border-blue-200 bg-blue-50 text-[#1877f2]'
+                  : 'border-[#fed7aa] bg-white text-[#9a3412]',
+              )}
+            >
+              {p.guest_source === 'FACEBOOK' ? 'Tuyển FB' : 'Bạn bè'}
+            </span>
+          )}
+          {noWater && <span className={cn(TAG_CLASS, 'border-gray-200 bg-gray-100 text-gray-600')}>K.nước</span>}
+        </div>
+      )}
+    </li>
+  );
+}
+
 /**
  * Ghi chú chênh lệch do làm tròn: so tổng thu thực tế với số cần thu. Không lệch thì không hiện gì.
  * `collected` là tổng số tiền mọi người đóng sau khi làm tròn về hàng nghìn.
  */
-function RoundingNote({ bill, collected }: { bill: TSessionDraft; collected: number }) {
+function RoundingNote({ bill, collected, prepayer }: { bill: TSessionDraft; collected: number; prepayer?: TSessionPlayerDraft }) {
   const players = bill.session_players;
   // Trừ phần đã ứng trước (vd: người mua nước) vì khoản đó đã được trả, không cần thu lại
-  const advanced: number = players.reduce((sum, p: TSessionDraft['session_players'][number]) => sum + p.water_credit, 0);
-  const expected: number = bill.total_cost - advanced;
+  const advanced: number = players.reduce((sum, p: TSessionPlayerDraft) => sum + p.water_credit, 0);
+  // Người trả trước không đóng: trừ phần của họ khỏi số cần thu (cùng lượng đã bỏ khỏi `collected`)
+  const expected: number = bill.total_cost - advanced - (prepayer?.rounded_payable ?? 0);
   const diff: number = collected - expected;
   if (diff === 0) return null;
 
-  const advancer: TSessionDraft['session_players'][number] | undefined = players.find((p) => p.water_credit > 0);
+  const advancer: TSessionPlayerDraft | undefined = players.find((p) => p.water_credit > 0);
+  const deductions: string[] = advancer ? [`${formatVND(advanced)} ${advancer.name} ứng tiền nước`] : [];
+
+  // Có người trả trước: khung xanh phía trên đã ghi số tiền thu lại, ở đây chỉ nói phần chênh do làm tròn
+  if (prepayer) {
+    return (
+      <p className="mt-1.5 text-[11px] leading-relaxed text-gray-500">
+        {prepayer.name} {diff > 0 ? 'nhận dư' : 'nhận thiếu'} {formatVND(Math.abs(diff))} so với số cần thu lại (
+        {formatVND(expected)}) vì số tiền của mỗi người được làm tròn về hàng nghìn.
+      </p>
+    );
+  }
 
   return (
-    <div className="mt-1 flex flex-col gap-0.5 text-[11px] leading-relaxed text-gray-400">
+    <div className="mt-1 flex flex-col gap-0.5 text-[11px] leading-relaxed text-gray-500">
       <p>
-        Tổng thu từ mọi người: <span className="font-semibold text-gray-500">{formatVND(collected)}</span>
-        {' · '}Cần thu: <span className="font-semibold text-gray-500">{formatVND(expected)}</span>
-        {advancer ? ` (đã trừ ${formatVND(advanced)} ${advancer.name} ứng trước)` : ''}
+        Tổng thu từ mọi người: <span className="font-semibold text-gray-600">{formatVND(collected)}</span>
+        {' · '}Cần thu: <span className="font-semibold text-gray-600">{formatVND(expected)}</span>
+        {deductions.length > 0 ? ` (đã trừ ${deductions.join(' và ')})` : ''}
       </p>
       <p>
         {diff > 0 ? 'Dư' : 'Hụt'} {formatVND(Math.abs(diff))} vì số tiền của mỗi người được làm tròn về hàng nghìn.

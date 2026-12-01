@@ -7,11 +7,11 @@ import {
   useMutateShuttlecock,
   useQueryShuttlecocks,
 } from '@/hook/use-query-shuttlecock';
-import { confirm } from '@/store/confirm.store';
-import { ConnectionState, useConnectionStore } from '@/store/connection.store';
+import { confirm } from '@/stores/confirm.store';
+import { ConnectionState, useConnectionStore } from '@/stores/connection.store';
 import type { TShuttlecock } from '@/types/shuttlecock.type';
-import { nowIso } from '@/utils/date';
-import { errorMessage } from '@/utils/error';
+import { nowIso } from '@/utils/date.util';
+import { errorMessage } from '@/utils/error.util';
 import { useState } from 'react';
 import type { ShuttlecockDraft } from '../schema/shuttlecock.schema';
 /** State và thao tác của trang Loại cầu. `page.tsx` chỉ lo hiển thị. */

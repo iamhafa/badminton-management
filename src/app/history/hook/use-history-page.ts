@@ -9,16 +9,16 @@ import {
   useQuerySessions,
   useQueryUnsettledSessions,
 } from '@/hook/use-query-session';
-import { confirm } from '@/store/confirm.store';
-import { ConnectionState, useConnectionStore } from '@/store/connection.store';
+import { confirm } from '@/stores/confirm.store';
+import { ConnectionState, useConnectionStore } from '@/stores/connection.store';
 import type { TPaymentMethod, TSession } from '@/types/session.type';
-import { buildSessionTitle, nowIso } from '@/utils/date';
-import { errorMessage } from '@/utils/error';
-import { formatVND } from '@/utils/format';
+import { buildSessionTitle, nowIso } from '@/utils/date.util';
+import { errorMessage } from '@/utils/error.util';
+import { formatVND } from '@/utils/format.util';
 import { useMemo, useState } from 'react';
-import { ALL_GROUPS, buildGroupFilterOptions, filterSessionsByGroup, sessionGroupName } from '../utils/filter';
-import { groupSessionsByMonth } from '../utils/month';
-import { unpaidPlayerIds } from '../utils/payment';
+import { ALL_GROUPS, buildGroupFilterOptions, filterSessionsByGroup, sessionGroupName } from '../utils/filter.util';
+import { groupSessionsByMonth } from '../utils/month.util';
+import { unpaidPlayerIds } from '../utils/payment.util';
 
 /** State và thao tác của trang Lịch sử. `page.tsx` chỉ lo hiển thị. */
 export function useHistoryPage() {

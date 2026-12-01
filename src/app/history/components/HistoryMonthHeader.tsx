@@ -1,4 +1,4 @@
-import { formatVND } from '@/utils/format';
+import { formatVND } from '@/utils/format.util';
 
 interface HistoryMonthHeaderProps {
   label: string;

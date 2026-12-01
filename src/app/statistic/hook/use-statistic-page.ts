@@ -2,15 +2,15 @@
 
 import { useQueryGroups } from '@/hook/use-query-group';
 import { useQueryMonthSessions } from '@/hook/use-query-session';
-import { type ConnectionState, useConnectionStore } from '@/store/connection.store';
+import { type ConnectionState, useConnectionStore } from '@/stores/connection.store';
 import type { TSession } from '@/types/session.type';
-import { errorMessage } from '@/utils/error';
-import { sessionGroupKey } from '@/utils/session';
+import { errorMessage } from '@/utils/error.util';
+import { sessionGroupKey } from '@/utils/session.util';
 import { addMonths, format, isBefore, parse, startOfMonth } from 'date-fns';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
-import { monthKey, resolveMonthParam } from '../utils/calendar';
-import { groupColor, type TGroupColor } from '../utils/color';
+import { monthKey, resolveMonthParam } from '../utils/calendar.util';
+import { groupColor, type TGroupColor } from '../utils/color.util';
 import {
   buildCalendar,
   buildLeaderboard,
@@ -18,7 +18,7 @@ import {
   buildStatisticsGroups,
   summarizeSessions,
   type TLeaderboard,
-} from '../utils/stats';
+} from '../utils/stats.util';
 
 /** Giá trị bộ lọc "Tất cả nhóm". */
 export const ALL_GROUPS = '__all__';

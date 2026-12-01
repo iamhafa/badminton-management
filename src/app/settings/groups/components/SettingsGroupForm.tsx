@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import type { TCourt } from '@/types/court.type';
-import { FEMALE_CAP_PRESETS } from '@/utils/format';
+import { FEMALE_CAP_PRESETS } from '@/utils/format.util';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { cn } from 'cn';
 import { useId } from 'react';

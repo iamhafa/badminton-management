@@ -3,12 +3,11 @@ import LoadingState from '@/components/common/LoadingState';
 import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import type { TShuttlecock } from '@/types/shuttlecock.type';
-import { formatVND, SHUTTLES_PER_TUBE } from '@/utils/format';
+import { formatVND, SHUTTLES_PER_TUBE } from '@/utils/format.util';
 import { Feather, Pencil, Plus, Star, Trash2 } from 'lucide-react';
 import SettingsShuttlecockForm from './components/SettingsShuttlecockForm';
 import { useShuttlecocksPage } from './hook/use-shuttlecocks-page';
-import type { ShuttlecockDraft } from './schema/shuttlecock.schema';
-const NEW_SHUTTLECOCK_DRAFT: ShuttlecockDraft = { name: '', tube_price: 0 };
+import { NEW_SHUTTLECOCK_DRAFT } from './utils/draft.util';
 
 export default function ShuttlecocksPage() {
   const {
@@ -73,11 +72,15 @@ export default function ShuttlecocksPage() {
             <ul className="divide-y">
               {shuttlecocks.map((shuttlecock: TShuttlecock) => {
                 const perShuttle: number = Math.round(shuttlecock.tube_price / SHUTTLES_PER_TUBE);
+
                 if (editingId === shuttlecock.id) {
                   return (
                     <li key={shuttlecock.id} className="py-3 first:pt-0 last:pb-0">
                       <SettingsShuttlecockForm
-                        initial={{ name: shuttlecock.name, tube_price: shuttlecock.tube_price }}
+                        initial={{
+                          name: shuttlecock.name,
+                          tube_price: shuttlecock.tube_price,
+                        }}
                         submitLabel="Lưu"
                         disabled={disabled}
                         onSubmit={(draft) => handleSaveEdit(shuttlecock, draft)}
@@ -86,6 +89,7 @@ export default function ShuttlecocksPage() {
                     </li>
                   );
                 }
+
                 return (
                   <li key={shuttlecock.id} className="py-3 first:pt-0 last:pb-0">
                     <CardHeader className="px-0">

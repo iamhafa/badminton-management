@@ -1,7 +1,7 @@
 'use client';
 
 import { SupabaseClientApi } from '@/libs/supabase/client/supabase.client';
-import { ConnectionState, useConnectionStore } from '@/store/connection.store';
+import { ConnectionState, useConnectionStore } from '@/stores/connection.store';
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useEventListener } from 'usehooks-ts';

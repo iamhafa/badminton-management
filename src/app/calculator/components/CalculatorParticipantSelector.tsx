@@ -8,7 +8,7 @@ import type { TRole } from '@/types/role.type';
 import { cn } from 'cn';
 import { Edit3, GlassWater, Mars, UserPlus, Users, Venus } from 'lucide-react';
 import { useMemo } from 'react';
-import type { TPrepayerResolution } from '../utils/prepayer';
+import type { TPrepayerResolution } from '../utils/prepayer.util';
 import CalculatorGuestCard from './CalculatorGuestCard';
 import CalculatorGuestForm from './CalculatorGuestForm';
 import { CalculatorPrepayerPicker } from './CalculatorPrepayerPicker';

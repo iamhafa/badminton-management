@@ -85,7 +85,7 @@ function SegmentedRadio<T extends string>({ label, options, value, onChange, dis
             value={option.value}
             title={option.title}
             className={cn(
-              'h-11 flex-1 gap-1.5 border-[#fed7aa] bg-white px-3 text-xs font-semibold sm:h-10 sm:flex-initial',
+              'h-9 min-w-0 flex-1 gap-1 border-[#fed7aa] bg-white px-2 text-xs font-semibold sm:h-10 sm:flex-initial sm:gap-1.5 sm:px-3',
               disabled
                 ? active
                   ? 'border-gray-200 aria-pressed:bg-gray-100 aria-pressed:text-gray-600'
@@ -170,36 +170,39 @@ export default function CalculatorGuestForm({ onAdd, disabled }: CalculatorGuest
       </div>
 
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-        <Controller
-          control={control}
-          name="gender"
-          render={({ field }) => (
-            <SegmentedRadio
-              label="Giới tính vãng lai"
-              options={GENDER_OPTIONS}
-              value={field.value}
-              onChange={field.onChange}
-              disabled={disabled}
-            />
-          )}
-        />
-        <Controller
-          control={control}
-          name="guest_source"
-          render={({ field }) => (
-            <SegmentedRadio
-              label="Nguồn vãng lai"
-              options={SOURCE_OPTIONS}
-              value={field.value}
-              onChange={field.onChange}
-              disabled={disabled}
-            />
-          )}
-        />
+        {/* Mobile: hai nhóm nằm cạnh nhau trên một hàng để form gọn hơn */}
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+          <Controller
+            control={control}
+            name="gender"
+            render={({ field }) => (
+              <SegmentedRadio
+                label="Giới tính vãng lai"
+                options={GENDER_OPTIONS}
+                value={field.value}
+                onChange={field.onChange}
+                disabled={disabled}
+              />
+            )}
+          />
+          <Controller
+            control={control}
+            name="guest_source"
+            render={({ field }) => (
+              <SegmentedRadio
+                label="Nguồn vãng lai"
+                options={SOURCE_OPTIONS}
+                value={field.value}
+                onChange={field.onChange}
+                disabled={disabled}
+              />
+            )}
+          />
+        </div>
         <Button
           type="submit"
           disabled={disabled || !isValid}
-          className="h-11 w-full rounded-lg bg-[#c2410c] px-4 text-xs font-bold text-white shadow-sm hover:bg-[#9a3412] disabled:bg-gray-200 disabled:text-gray-600 disabled:opacity-100 disabled:shadow-none sm:ml-auto sm:h-10 sm:w-auto"
+          className="h-10 w-full rounded-lg bg-[#c2410c] px-4 text-xs font-bold text-white shadow-sm hover:bg-[#9a3412] disabled:bg-gray-200 disabled:text-gray-600 disabled:opacity-100 disabled:shadow-none sm:ml-auto sm:h-10 sm:w-auto"
         >
           <Plus className="size-4" aria-hidden />
           <span>Thêm vãng lai</span>

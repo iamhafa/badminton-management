@@ -6,12 +6,12 @@ import type { Gender, GuestSource, TParticipant } from '@/types/player.type';
 import type { TRole } from '@/types/role.type';
 import type { TSessionDraft, TSessionInput } from '@/types/session.type';
 import type { TShuttlecock } from '@/types/shuttlecock.type';
-import { todayIso } from '@/utils/date';
-import { countPlayers } from '@/utils/session';
+import { todayIso } from '@/utils/date.util';
+import { countPlayers } from '@/utils/session.util';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { calculateBill } from '../utils/calculate-bill';
+import { calculateBill } from '../utils/calculate-bill.util';
 import { clamp, isNull } from 'lodash';
-import { effectivePrepayerId, resolvePayerId, resolvePrepayer } from '../utils/prepayer';
+import { effectivePrepayerId, resolvePayerId, resolvePrepayer } from '../utils/prepayer.util';
 
 const DEFAULT_INPUT: Omit<TSessionInput, 'iso_date'> = {
   group_id: null,

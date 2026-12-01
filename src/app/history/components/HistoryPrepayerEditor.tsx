@@ -18,7 +18,7 @@ import { Can } from '@casl/react';
 import { isEmpty, isNull } from 'lodash';
 import { Pencil } from 'lucide-react';
 import { type ChangeEvent, useState } from 'react';
-import { prepayerOf } from '../utils/prepayer';
+import { prepayerOf } from '../utils/prepayer.util';
 
 const PREPAYER_LABEL = 'Người đã thanh toán trước';
 

@@ -3,10 +3,10 @@
 import { toast } from '@/components/ui/toast';
 import { useQueryGroups } from '@/hook/use-query-group';
 import { useDeleteRoleMutation, useQueryRoles, useSaveRoleMutation } from '@/hook/use-query-role';
-import { confirm } from '@/store/confirm.store';
-import { ConnectionState, useConnectionStore } from '@/store/connection.store';
+import { confirm } from '@/stores/confirm.store';
+import { ConnectionState, useConnectionStore } from '@/stores/connection.store';
 import type { TRole, TRoleSave } from '@/types/role.type';
-import { errorMessage } from '@/utils/error';
+import { errorMessage } from '@/utils/error.util';
 import { useState } from 'react';
 import type { RoleFormValues } from '../schema/role.schema';
 

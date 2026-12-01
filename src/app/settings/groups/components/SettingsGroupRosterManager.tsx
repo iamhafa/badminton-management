@@ -3,10 +3,10 @@
 import RoleBadge, { GenderTag } from '@/components/common/RoleBadge';
 import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { confirm } from '@/store/confirm.store';
+import { confirm } from '@/stores/confirm.store';
 import type { TMember, TMemberDraft } from '@/types/player.type';
 import type { TRole } from '@/types/role.type';
-import { errorMessage } from '@/utils/error';
+import { errorMessage } from '@/utils/error.util';
 import { cn } from 'cn';
 import { LoaderCircle, Pencil, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';

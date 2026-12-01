@@ -4,11 +4,12 @@ import { MoneyInput } from '@/components/form/MoneyInput';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { formatVND, SHUTTLES_PER_TUBE } from '@/utils/format';
+import { formatVND, SHUTTLES_PER_TUBE } from '@/utils/format.util';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useId } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { shuttlecockFormSchema, type ShuttlecockDraft } from '../schema/shuttlecock.schema';
+
 interface SettingsShuttlecockFormProps {
   initial: ShuttlecockDraft;
   submitLabel: string;
@@ -17,6 +18,7 @@ interface SettingsShuttlecockFormProps {
   onSubmit: (values: ShuttlecockDraft) => Promise<string | null>;
   onCancel: () => void;
 }
+
 /** Form thêm/sửa loại cầu, hiện trong khung xanh khi bấm "Thêm loại cầu" hoặc nút sửa. Escape để hủy. */
 export default function SettingsShuttlecockForm({
   initial,
@@ -25,7 +27,7 @@ export default function SettingsShuttlecockForm({
   onSubmit,
   onCancel,
 }: SettingsShuttlecockFormProps) {
-  const uid = useId();
+  const uid: string = useId();
   const {
     register,
     control,

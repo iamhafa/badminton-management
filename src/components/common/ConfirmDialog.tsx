@@ -10,7 +10,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { ConfirmState, useConfirmStore } from '@/store/confirm.store';
+import { ConfirmState, useConfirmStore } from '@/stores/confirm.store';
 
 /** Hộp thoại xác nhận dùng chung. Gắn một lần ở layout gốc, mở bằng `confirm()` từ `confirm.store`. */
 export default function ConfirmDialog() {

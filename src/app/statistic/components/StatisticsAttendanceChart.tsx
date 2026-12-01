@@ -4,7 +4,7 @@ import { ChartContainer, ChartTooltip, type ChartConfig } from '@/components/ui/
 import { cn } from 'cn';
 import { BarChart3 } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, LabelList, XAxis, YAxis } from 'recharts';
-import { joinNames, type TLeaderboard } from '../utils/stats';
+import { joinNames, TAttendanceTier, type TLeaderboard } from '../utils/stats.util';
 
 const CHART_CONFIG = {
   peopleCount: {
@@ -25,7 +25,7 @@ interface DistributionPoint {
  * chiều cao cột là số thành viên đạt mức đó.
  */
 export default function StatisticsAttendanceChart({ board }: { board: TLeaderboard }) {
-  const data: DistributionPoint[] = board.tiers.map((tier) => ({
+  const data: DistributionPoint[] = board.tiers.map((tier: TAttendanceTier) => ({
     label: `${tier.count} buổi`,
     count: tier.count,
     peopleCount: tier.members.length,

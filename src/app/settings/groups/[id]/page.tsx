@@ -3,7 +3,7 @@
 import LoadingState from '@/components/common/LoadingState';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { formatVND } from '@/utils/format';
+import { formatVND } from '@/utils/format.util';
 import { ArrowLeft, MapPin, Pencil, Trash2, Users, Venus } from 'lucide-react';
 import Link from 'next/link';
 import SettingsGroupForm from '../components/SettingsGroupForm';

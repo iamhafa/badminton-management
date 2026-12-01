@@ -5,15 +5,15 @@ import { useQueryCourts } from '@/hook/use-query-court';
 import { useMutateDeleteGroup, useMutateSaveGroup, useQueryGroups } from '@/hook/use-query-group';
 import { useQueryRoles } from '@/hook/use-query-role';
 import { useQuerySessions } from '@/hook/use-query-session';
-import { confirm } from '@/store/confirm.store';
-import { ConnectionState, useConnectionStore } from '@/store/connection.store';
+import { confirm } from '@/stores/confirm.store';
+import { ConnectionState, useConnectionStore } from '@/stores/connection.store';
 import type { TGroupSave } from '@/types/group.type';
 import type { TMemberDraft } from '@/types/player.type';
-import { errorMessage } from '@/utils/error';
+import { errorMessage } from '@/utils/error.util';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import type { GroupDraft } from '../schema/group.schema';
-import { deleteGroupConfirmOptions } from '../utils/delete-group';
+import { deleteGroupConfirmOptions } from '../utils/delete-group.util';
 
 /** State và thao tác của trang chi tiết 1 nhóm (`/settings/groups/[id]`). `page.tsx` chỉ lo hiển thị. */
 export function useGroupDetailPage() {

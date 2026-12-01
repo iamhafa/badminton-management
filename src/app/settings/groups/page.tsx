@@ -4,14 +4,12 @@ import LoadingState from '@/components/common/LoadingState';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import type { TGroup } from '@/types/group.type';
-import { formatVND } from '@/utils/format';
+import { formatVND } from '@/utils/format.util';
 import { ChevronRight, MapPin, Plus, Trash2, Users, Venus } from 'lucide-react';
 import Link from 'next/link';
 import SettingsGroupForm from './components/SettingsGroupForm';
 import { useGroupsPage } from './hook/use-groups-page';
-import type { GroupDraft } from './schema/group.schema';
-
-const NEW_GROUP_DRAFT: GroupDraft = { name: '', female_cap: 50000, default_court_id: '' };
+import { NEW_GROUP_DRAFT } from './utils/empty-group.util';
 
 export default function GroupsPage() {
   const {
