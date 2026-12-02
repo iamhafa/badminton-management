@@ -5,7 +5,7 @@ import type { PermissionKey } from '@/types/permission.type';
 export type RoleColor = 'amber' | 'violet' | 'emerald' | 'sky' | 'rose' | 'slate';
 
 /** Bộ icon preset cho badge vai trò (khớp giá trị cột `roles.icon`). */
-export type RoleIcon = 'crown' | 'shield' | 'wallet' | 'star' | 'award' | 'feather' | 'wrench' | 'users';
+export type RoleIcon = 'crown' | 'shield' | 'wallet' | 'star' | 'award' | 'feather' | 'wrench' | 'users' | 'user-round-cog';
 
 export const ROLE_ICON_LABELS: Record<RoleIcon, string> = {
   crown: 'Vương miện',
@@ -16,6 +16,7 @@ export const ROLE_ICON_LABELS: Record<RoleIcon, string> = {
   feather: 'Lông cầu',
   wrench: 'Hậu cần',
   users: 'Quản lý',
+  'user-round-cog': 'Quản trị',
 };
 
 export type RoleColorMeta = {

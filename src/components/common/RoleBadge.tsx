@@ -3,7 +3,7 @@ import { ROLE_COLORS, type RoleColor, type RoleIcon } from '@/types/role.type';
 import type { Gender } from '@/types/player.type';
 import { cn } from 'cn';
 import { isUndefined } from 'lodash';
-import { Award, Crown, Feather, Shield, Star, Users, Wallet, Wrench, type LucideIcon } from 'lucide-react';
+import { Award, Crown, Feather, Shield, Star, UserRoundCog, Users, Wallet, Wrench, type LucideIcon } from 'lucide-react';
 
 export const ROLE_ICON_MAP: Record<RoleIcon, LucideIcon> = {
   crown: Crown,
@@ -14,6 +14,7 @@ export const ROLE_ICON_MAP: Record<RoleIcon, LucideIcon> = {
   feather: Feather,
   wrench: Wrench,
   users: Users,
+  'user-round-cog': UserRoundCog,
 };
 
 export interface RoleBadgeProps {
