@@ -1,4 +1,5 @@
 import type { Tables } from '@/libs/supabase/types/database.type';
+import type { PermissionKey } from '@/types/permission.type';
 
 /** Bảng màu preset cho badge vai trò (khớp giá trị cột `roles.color`). */
 export type RoleColor = 'amber' | 'violet' | 'emerald' | 'sky' | 'rose' | 'slate';
@@ -16,15 +17,6 @@ export const ROLE_ICON_LABELS: Record<RoleIcon, string> = {
   wrench: 'Hậu cần',
   users: 'Quản lý',
 };
-
-/** Mã quyền hạn chức năng gắn với vai trò (lưu trong `roles.permissions`). */
-export type PermissionKey =
-  | 'session:write'
-  | 'payment:mark'
-  | 'group:manage'
-  | 'court:manage'
-  | 'shuttlecock:manage'
-  | 'role:manage';
 
 export type RoleColorMeta = {
   label: string;
@@ -65,58 +57,19 @@ export const ROLE_COLORS: Record<RoleColor, RoleColorMeta> = {
   },
 };
 
-export type PermissionMeta = {
-  key: PermissionKey;
-  label: string;
-  description: string;
-  group: string;
-};
-
-export const PERMISSION_CATALOG: PermissionMeta[] = [
-  {
-    key: 'session:write',
-    label: 'Tạo & quản lý buổi chơi',
-    description: 'Tính tiền sân cầu, lưu buổi chơi mới và xóa lịch sử buổi chơi',
-    group: 'Buổi chơi & Thu chi',
-  },
-  {
-    key: 'payment:mark',
-    label: 'Đánh dấu thanh toán',
-    description: 'Xác nhận hoặc bỏ đánh dấu đã chuyển tiền cho người chơi',
-    group: 'Buổi chơi & Thu chi',
-  },
-  {
-    key: 'group:manage',
-    label: 'Quản lý nhóm & thành viên',
-    description: 'Thêm, sửa, xóa nhóm chơi và phân công thành viên',
-    group: 'Cài đặt hệ thống',
-  },
-  {
-    key: 'court:manage',
-    label: 'Quản lý sân cầu',
-    description: 'Thêm, sửa, xóa danh sách sân cầu lông',
-    group: 'Cài đặt hệ thống',
-  },
-  {
-    key: 'shuttlecock:manage',
-    label: 'Quản lý loại cầu',
-    description: 'Thêm, sửa, xóa loại quả cầu và đặt loại mặc định',
-    group: 'Cài đặt hệ thống',
-  },
-  {
-    key: 'role:manage',
-    label: 'Quản lý vai trò & phân quyền',
-    description: 'Tạo, sửa, xóa vai trò và cấu hình bộ quyền hạn',
-    group: 'Cài đặt hệ thống',
-  },
-];
-
-/** Vai trò dùng chung toàn CLB: 1 dòng bảng `roles`. */
+/**
+ * Vai trò hệ thống: 1 dòng bảng `roles`, kèm quyền từ bảng nối
+ * (`select('*, role_permissions(permission_key)')`). Cột cũ `roles.permissions` bị bỏ khỏi kiểu.
+ */
 export type TRole = Omit<Tables<'roles'>, 'color' | 'icon' | 'permissions'> & {
   color: RoleColor;
   icon: RoleIcon | null;
-  permissions: PermissionKey[];
+  role_permissions: { permission_key: PermissionKey }[];
 };
 
-/** Dữ liệu tạo mới hoặc cập nhật vai trò (database tự quản lý `created_at` / `updated_at`). */
-export type TRoleSave = Omit<TRole, 'created_at' | 'updated_at'> & Partial<Pick<TRole, 'created_at' | 'updated_at'>>;
+/**
+ * Dữ liệu tạo mới hoặc cập nhật vai trò (database tự quản lý `created_at` / `updated_at`).
+ * Không có `is_admin`: cờ vai trò hệ thống chỉ do migration đặt, ứng dụng không được ghi.
+ */
+export type TRoleSave = Omit<TRole, 'created_at' | 'updated_at' | 'is_admin' | 'role_permissions'> &
+  Partial<Pick<TRole, 'created_at' | 'updated_at'>>;

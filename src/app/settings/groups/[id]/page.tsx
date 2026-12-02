@@ -1,30 +1,50 @@
 'use client';
 
 import LoadingState from '@/components/common/LoadingState';
-import { Button, buttonVariants } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { formatVND } from '@/utils/format.util';
-import { ArrowLeft, MapPin, Pencil, Trash2, Users, Venus } from 'lucide-react';
+import SettingsListCard from '@/components/settings/SettingsListCard';
+import SettingsPageHeader from '@/components/settings/SettingsPageHeader';
+import { buttonVariants } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import type { TMember } from '@/types/player.type';
+import { isEmpty } from 'lodash';
+import { ArrowLeft, Users } from 'lucide-react';
 import Link from 'next/link';
+import SettingsGroupDetailHeader from '../components/SettingsGroupDetailHeader';
 import SettingsGroupForm from '../components/SettingsGroupForm';
-import SettingsGroupRosterManager from '../components/SettingsGroupRosterManager';
+import SettingsGroupMemberForm from '../components/SettingsGroupMemberForm';
+import SettingsGroupMemberRow from '../components/SettingsGroupMemberRow';
 import { useGroupDetailPage } from '../hook/use-group-detail-page';
+import { EMPTY_MEMBER } from '../utils/draft.util';
 
 export default function GroupDetailPage() {
   const {
     group,
+    members,
     courts,
-    roles,
-    sessions,
+    titles,
+    titlesById,
+    titleHoldersSummary,
+    linkedEmailByMemberId,
+    sessionCount,
+    canManage,
     cloudOnline,
     disabled,
+    saving,
     loading,
-    isEditing,
-    setIsEditing,
+    memberError,
+    editingGroup,
+    addingMember,
+    editingMemberId,
+    openEditGroup,
+    openAddMember,
+    openEditMember,
+    closeForm,
     courtName,
     handleUpdate,
     handleDelete,
-    handleSaveMembers,
+    handleAddMember,
+    handleSaveMember,
+    handleDeleteMember,
   } = useGroupDetailPage();
 
   if (loading) {
@@ -50,106 +70,110 @@ export default function GroupDetailPage() {
     );
   }
 
-  const maleCount: number = group.members.filter((m) => m.gender === 'MALE').length;
-  const femaleCount: number = group.members.length - maleCount;
-  const sessionCount: number = sessions.filter((s) => s.group_id === group.id).length;
-  const defaultCourt = courtName(group.default_court_id);
-
   return (
-    <div className="flex flex-col gap-4">
-      {/* Top back navigation */}
-      <div className="flex items-center justify-between">
-        <Link
-          href="/settings/groups"
-          className={buttonVariants({
-            variant: 'ghost',
-            size: 'sm',
-            className: 'gap-1.5 text-xs text-muted-foreground hover:text-foreground',
-          })}
-        >
-          <ArrowLeft className="size-3.5" />
-          Danh sách nhóm
-        </Link>
-        {!cloudOnline && <span className="text-xs text-destructive">Chưa kết nối Cloud nên không thể chỉnh sửa.</span>}
-      </div>
+    <div className="flex flex-col gap-3">
+      <Link
+        href="/settings/groups"
+        className={buttonVariants({
+          variant: 'ghost',
+          size: 'sm',
+          className: '-ml-2 gap-1.5 self-start text-xs text-muted-foreground hover:text-foreground',
+        })}
+      >
+        <ArrowLeft className="size-3.5" />
+        Danh sách nhóm
+      </Link>
 
-      {/* Card 1: Thông tin nhóm & Thiết lập */}
-      <Card size="sm">
-        <CardHeader className="flex flex-col gap-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <CardTitle className="text-base sm:text-lg">{group.name}</CardTitle>
-            {!isEditing && (
-              <div className="flex items-center gap-1 shrink-0">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setIsEditing(true)}
-                  disabled={disabled}
-                  className="h-10 gap-1.5 px-2.5 text-xs sm:h-7 sm:px-2"
-                >
-                  <Pencil className="size-3.5 sm:size-3" aria-hidden /> Sửa thông tin
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label="Xóa nhóm"
-                  title="Xóa nhóm"
-                  onClick={handleDelete}
-                  disabled={disabled}
-                  className="size-10 text-muted-foreground hover:text-destructive sm:size-7"
-                >
-                  <Trash2 className="size-4 sm:size-3.5" aria-hidden />
-                </Button>
-              </div>
-            )}
-          </div>
-
-          <CardDescription className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs">
-            <span className="inline-flex items-center gap-1 shrink-0">
-              <Users className="size-3.5 text-emerald-600" />
-              {group.members.length} người ({maleCount} nam, {femaleCount} nữ)
-            </span>
-            <span className="inline-flex items-center gap-1 shrink-0 text-[#be185d] font-medium">
-              <Venus className="size-3.5" />
-              Trần nữ {formatVND(group.female_cap)}
-            </span>
-            <span className="inline-flex items-start gap-1 text-gray-700">
-              <MapPin className="size-3.5 shrink-0 text-gray-500 mt-0.5" />
-              <span className="wrap-break-word">{defaultCourt ?? 'Chưa chọn sân hay chơi'}</span>
-            </span>
-            <span className="inline-flex items-center gap-1 shrink-0 text-gray-500">{sessionCount} buổi đã lưu</span>
-          </CardDescription>
-        </CardHeader>
-
-        {isEditing && (
-          <CardContent className="border-t pt-3">
-            <div className="rounded-lg border border-emerald-200 bg-emerald-50/40 p-3">
-              <SettingsGroupForm
-                initial={{
-                  name: group.name,
-                  female_cap: group.female_cap,
-                  default_court_id: group.default_court_id ?? '',
-                }}
-                courts={courts}
-                submitLabel="Lưu thay đổi"
-                disabled={disabled}
-                onSubmit={handleUpdate}
-                onCancel={() => setIsEditing(false)}
-              />
-            </div>
-          </CardContent>
-        )}
-      </Card>
-
-      {/* Card 2: Quản lý thành viên nhóm */}
-      <SettingsGroupRosterManager
-        title={`Thành viên nhóm "${group.name}"`}
-        roster={group.members}
-        roles={roles}
-        loading={false}
-        cloudOnline={cloudOnline}
-        onSave={handleSaveMembers}
+      <SettingsGroupDetailHeader
+        group={group}
+        courtName={courtName(group.default_court_id)}
+        sessionCount={sessionCount}
+        disabled={disabled}
+        canManage={canManage}
+        onEdit={openEditGroup}
+        onDelete={handleDelete}
       />
+
+      {editingGroup && (
+        <SettingsGroupForm
+          title="Sửa thông tin nhóm"
+          initial={{
+            name: group.name,
+            female_cap: group.female_cap,
+            default_court_id: group.default_court_id ?? '',
+          }}
+          courts={courts}
+          submitLabel="Lưu thay đổi"
+          disabled={!cloudOnline}
+          onSubmit={handleUpdate}
+          onCancel={closeForm}
+        />
+      )}
+
+      <div className="mt-3 flex flex-col gap-3">
+        <SettingsPageHeader
+          title="Thành viên"
+          count={members.length}
+          countLabel={`${members.length} thành viên`}
+          description={titleHoldersSummary}
+          addLabel="Thêm thành viên"
+          onAdd={openAddMember}
+          addHidden={addingMember || !canManage}
+          addDisabled={disabled}
+        />
+
+        <SettingsListCard
+          loading={false}
+          offline={!cloudOnline}
+          errorMessage={memberError}
+          emptyText="Chưa có thành viên nào."
+          isEmpty={isEmpty(members)}
+          createForm={
+            addingMember && (
+              <SettingsGroupMemberForm
+                title="Thêm thành viên"
+                initial={EMPTY_MEMBER}
+                titles={titles}
+                submitLabel="Thêm"
+                disabled={!cloudOnline}
+                submitting={saving}
+                keepOpenOnSuccess
+                onSubmit={handleAddMember}
+                onCancel={closeForm}
+              />
+            )
+          }
+        >
+          {members.map((member: TMember, index: number) =>
+            editingMemberId === member.id ? (
+              <li key={member.id} className="p-2">
+                <SettingsGroupMemberForm
+                  title="Sửa thành viên"
+                  initial={{ name: member.name, gender: member.gender, title_id: member.title_id ?? '' }}
+                  titles={titles}
+                  submitLabel="Lưu"
+                  disabled={!cloudOnline}
+                  submitting={saving}
+                  onSubmit={(values) => handleSaveMember(member.id, values)}
+                  onCancel={closeForm}
+                />
+              </li>
+            ) : (
+              <SettingsGroupMemberRow
+                key={member.id}
+                index={index + 1}
+                member={member}
+                title={member.title_id ? titlesById.get(member.title_id) : undefined}
+                linkedEmail={linkedEmailByMemberId.get(member.id)}
+                disabled={disabled}
+                canManage={canManage}
+                onEdit={() => openEditMember(member.id)}
+                onDelete={() => handleDeleteMember(member)}
+              />
+            ),
+          )}
+        </SettingsListCard>
+      </div>
     </div>
   );
 }

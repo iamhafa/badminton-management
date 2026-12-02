@@ -4,7 +4,7 @@ import RoleBadge from '@/components/common/RoleBadge';
 import { Button } from '@/components/ui/button';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import type { TMember } from '@/types/player.type';
-import type { TRole } from '@/types/role.type';
+import type { TMemberTitle } from '@/types/member-title.type';
 import { cn } from 'cn';
 import { isNull, isUndefined } from 'lodash';
 import { Pencil, Wallet, X } from 'lucide-react';
@@ -15,14 +15,14 @@ import type { TPrepayerResolution } from '../utils/prepayer.util';
 interface CalculatorPrepayerPickerProps {
   /** Thành viên cố định của nhóm, theo thứ tự lưới thành viên. */
   roster: TMember[];
-  rolesById: Map<string, TRole>;
+  titlesById: Map<string, TMemberTitle>;
   /** Id thành viên đang được tích chơi hôm nay. */
   selectedIds: string[];
   prepayer: TPrepayerResolution;
   onSelect: (memberId: string) => void;
 }
 
-export function CalculatorPrepayerPicker({ roster, rolesById, selectedIds, prepayer, onSelect }: CalculatorPrepayerPickerProps) {
+export function CalculatorPrepayerPicker({ roster, titlesById, selectedIds, prepayer, onSelect }: CalculatorPrepayerPickerProps) {
   const { value: expanded, setTrue: expand, setFalse: collapse } = useBoolean(false);
   const uid: string = useId();
   const selected: Set<string> = useMemo(() => new Set(selectedIds), [selectedIds]);
@@ -30,7 +30,7 @@ export function CalculatorPrepayerPicker({ roster, rolesById, selectedIds, prepa
     () => (isNull(prepayer.candidateId) ? undefined : roster.find((m) => m.id === prepayer.candidateId)),
     [roster, prepayer.candidateId],
   );
-  const candidateRole = candidate?.role_id ? rolesById.get(candidate.role_id) : undefined;
+  const candidateRole = candidate?.title_id ? titlesById.get(candidate.title_id) : undefined;
 
   const handleSelect = (memberId: string) => {
     onSelect(memberId);
@@ -77,7 +77,7 @@ export function CalculatorPrepayerPicker({ roster, rolesById, selectedIds, prepa
           {roster.map((member) => {
             const isCurrent = member.id === prepayer.candidateId;
             const playing = selected.has(member.id);
-            const role = member.role_id ? rolesById.get(member.role_id) : undefined;
+            const role = member.title_id ? titlesById.get(member.title_id) : undefined;
             const itemId = `${uid}-${member.id}`;
             return (
               <label

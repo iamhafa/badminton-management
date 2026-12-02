@@ -3,15 +3,17 @@
 import LoadingState from '@/components/common/LoadingState';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import type { PermissionKey } from '@/types/role.type';
+import type { PermissionKey } from '@/types/permission.type';
 import { ArrowLeft, Lock, LogIn } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { AppSubjects } from '../casl/ability';
+import { AppSubjects, GroupSubject, type GroupSubjectObject } from '../casl/ability';
 import { useAuth } from '../hook/use-auth';
 
 interface PermissionGuardProps {
   permission: PermissionKey;
+  /** `anyGroup`: cho qua khi có quyền này trên ít nhất một nhóm (hoặc toàn hệ thống). Mặc định kiểm tra theo `'App'`. */
+  scope?: 'app' | 'anyGroup';
   children: ReactNode;
 }
 
@@ -19,14 +21,19 @@ interface PermissionGuardProps {
  * Chặn truy cập trực tiếp các trang yêu cầu đăng nhập hoặc quyền cụ thể.
  * Dùng CASL `ability.can(permission, 'App')` để kiểm tra.
  */
-export function PermissionGuard({ permission, children }: PermissionGuardProps) {
+export function PermissionGuard({ permission, scope = 'app', children }: PermissionGuardProps) {
   const { ability, isAuthenticated, isLoading } = useAuth();
 
   if (isLoading) {
     return <LoadingState />;
   }
 
-  if (ability.can(permission, AppSubjects)) {
+  // Kiểm tra theo tên chủ thể (không kèm id) thì CASL bỏ qua điều kiện `{ id }`, nên đúng khi có quyền trên bất kỳ nhóm nào.
+  const allowed: boolean =
+    scope === 'anyGroup'
+      ? ability.can(permission, GroupSubject as unknown as GroupSubjectObject)
+      : ability.can(permission, AppSubjects);
+  if (allowed) {
     return <>{children}</>;
   }
 

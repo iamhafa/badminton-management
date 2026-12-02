@@ -1,5 +1,6 @@
 import { EQueryKey } from '@/enum/query-key.enum';
 import { RoleApi } from '@/libs/supabase';
+import type { PermissionKey } from '@/types/permission.type';
 import type { TRole, TRoleSave } from '@/types/role.type';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -27,7 +28,27 @@ export function useSaveRoleMutation() {
   });
 }
 
-/** Xóa hẳn 1 vai trò. Database tự đưa `members.role_id` về `null`, nên tải lại cả danh sách nhóm. */
+export interface TSaveRolePermissionsInput {
+  roleId: string;
+  permissionKeys: PermissionKey[];
+}
+
+/** Ghi đè quyền của 1 vai trò hệ thống, rồi tải lại vai trò và tài khoản (hồ sơ kèm quyền). */
+export function useMutateSaveRolePermissions() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationKey: [EQueryKey.PERMISSIONS_SAVE],
+    mutationFn: ({ roleId, permissionKeys }: TSaveRolePermissionsInput) => RoleApi.savePermissions(roleId, permissionKeys),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: [EQueryKey.ROLES] }),
+        queryClient.invalidateQueries({ queryKey: [EQueryKey.PROFILES] }),
+      ]),
+  });
+}
+
+/** Xóa hẳn 1 vai trò. Database tự đưa `profiles.role_id` về `null`, nên tải lại cả danh sách tài khoản. */
 export function useDeleteRoleMutation() {
   const queryClient = useQueryClient();
 
@@ -36,7 +57,7 @@ export function useDeleteRoleMutation() {
     onSuccess: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: [EQueryKey.ROLES] }),
-        queryClient.invalidateQueries({ queryKey: [EQueryKey.GROUPS] }),
+        queryClient.invalidateQueries({ queryKey: [EQueryKey.PROFILES] }),
       ]),
   });
 }

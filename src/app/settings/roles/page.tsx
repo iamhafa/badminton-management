@@ -1,13 +1,12 @@
 'use client';
 
-import LoadingState from '@/components/common/LoadingState';
-import { Button } from '@/components/ui/button';
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import SettingsListCard from '@/components/settings/SettingsListCard';
+import SettingsPageHeader from '@/components/settings/SettingsPageHeader';
 import type { TRole } from '@/types/role.type';
-import { Plus } from 'lucide-react';
-import SettingsRoleCard from './components/SettingsRoleCard';
+import { isEmpty } from 'lodash';
 import SettingsRoleForm from './components/SettingsRoleForm';
-import { useRolesPage } from './hook/use-roles-page';
+import SettingsRoleRow from './components/SettingsRoleRow';
+import { useRolesPage } from './hook/use-role-page';
 import { NEW_ROLE_DRAFT } from './utils/draft.util';
 
 export default function RolesPage() {
@@ -22,92 +21,74 @@ export default function RolesPage() {
     openCreating,
     openEditing,
     closeForm,
-    membersUsingCount,
+    accountsUsingCount,
     handleAdd,
     handleSaveEdit,
     handleDelete,
   } = useRolesPage();
 
   return (
-    <div className="flex flex-col gap-4">
-      <Card>
-        <CardHeader>
-          <CardTitle>Vai trò &amp; phân quyền</CardTitle>
-          <CardDescription>
-            Danh sách vai trò dùng chung toàn CLB. Gắn vai trò cho thành viên trong từng nhóm để hiển thị huy hiệu và quản lý
-            quyền hạn.
-          </CardDescription>
-          {!creating && (
-            <CardAction>
-              <Button size="sm" onClick={openCreating} disabled={disabled}>
-                <Plus /> Thêm vai trò
-              </Button>
-            </CardAction>
-          )}
-        </CardHeader>
+    <div className="flex flex-col gap-3">
+      <SettingsPageHeader
+        title="Phân quyền"
+        count={roles.length}
+        countLabel={`${roles.length} vai trò`}
+        description="Quản lý vai trò hệ thống và quyền của từng vai trò. Gán vai trò cho tài khoản ở mục Tài khoản."
+        addLabel="Thêm vai trò"
+        onAdd={openCreating}
+        addHidden={creating}
+        addDisabled={disabled}
+      />
 
-        <CardContent className="flex flex-col gap-3 empty:hidden">
-          {!cloudOnline && <p className="text-xs text-destructive">Chưa kết nối Cloud nên không thể chỉnh sửa.</p>}
-          {loadErrorMessage && <p className="text-xs text-destructive">{loadErrorMessage}</p>}
-          {creating && (
+      <SettingsListCard
+        loading={loading}
+        offline={!cloudOnline}
+        errorMessage={loadErrorMessage}
+        emptyText='Chưa có vai trò hệ thống nào. Bấm "Thêm vai trò" để bắt đầu phân quyền.'
+        isEmpty={isEmpty(roles)}
+        createForm={
+          creating && (
             <SettingsRoleForm
+              title="Thêm vai trò mới"
               initial={NEW_ROLE_DRAFT}
               submitLabel="Thêm vai trò"
               disabled={disabled}
               onSubmit={handleAdd}
               onCancel={closeForm}
             />
-          )}
-          {loading ? (
-            <LoadingState />
-          ) : roles.length === 0 && !creating ? (
-            <p className="text-muted-foreground">Chưa có vai trò nào. Bấm "Thêm vai trò" để bắt đầu.</p>
-          ) : null}
-        </CardContent>
-      </Card>
-
-      {/* Danh sách vai trò: gom trong 1 card, các vai trò ngăn bằng đường kẻ */}
-      {roles.length > 0 && (
-        <Card size="sm">
-          <CardContent>
-            <ul className="divide-y">
-              {roles.map((role: TRole) => {
-                if (editingId === role.id) {
-                  return (
-                    <li key={role.id} className="py-3 first:pt-0 last:pb-0">
-                      <SettingsRoleForm
-                        initial={{
-                          name: role.name,
-                          description: role.description ?? '',
-                          color: role.color,
-                          icon: role.icon ?? '',
-                          permissions: role.permissions,
-                        }}
-                        submitLabel="Lưu"
-                        disabled={disabled}
-                        onSubmit={(values) => handleSaveEdit(role, values)}
-                        onCancel={closeForm}
-                      />
-                    </li>
-                  );
-                }
-
-                return (
-                  <li key={role.id} className="py-3 first:pt-0 last:pb-0">
-                    <SettingsRoleCard
-                      role={role}
-                      memberCount={membersUsingCount(role.id)}
-                      disabled={disabled}
-                      onEdit={() => openEditing(role.id)}
-                      onDelete={() => handleDelete(role)}
-                    />
-                  </li>
-                );
-              })}
-            </ul>
-          </CardContent>
-        </Card>
-      )}
+          )
+        }
+      >
+        {roles.map((role: TRole) =>
+          editingId === role.id ? (
+            <li key={role.id} className="p-2">
+              <SettingsRoleForm
+                title="Sửa vai trò"
+                initial={{
+                  name: role.name,
+                  description: role.description ?? '',
+                  color: role.color,
+                  icon: role.icon ?? '',
+                  permissions: role.role_permissions.map((p) => p.permission_key),
+                }}
+                submitLabel="Lưu"
+                disabled={disabled}
+                onSubmit={(values) => handleSaveEdit(role, values)}
+                onCancel={closeForm}
+              />
+            </li>
+          ) : (
+            <SettingsRoleRow
+              key={role.id}
+              role={role}
+              accountCount={accountsUsingCount(role.id)}
+              disabled={disabled}
+              onEdit={() => openEditing(role.id)}
+              onDelete={() => handleDelete(role)}
+            />
+          ),
+        )}
+      </SettingsListCard>
     </div>
   );
 }

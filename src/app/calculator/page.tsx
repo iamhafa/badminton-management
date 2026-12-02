@@ -1,10 +1,12 @@
 'use client';
 
+import { GroupSubject, useAuth } from '@/auth';
 import LoadingState from '@/components/common/LoadingState';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { toast } from '@/components/ui/toast';
 import { useQueryCourts } from '@/hook/use-query-court';
 import { useQueryGroups } from '@/hook/use-query-group';
-import { useQueryRoles } from '@/hook/use-query-role';
+import { useQueryMemberTitles } from '@/hook/use-query-member-title';
 import { useMutateSaveSession } from '@/hook/use-query-session';
 import { useQueryShuttlecocks } from '@/hook/use-query-shuttlecock';
 import { confirm } from '@/stores/confirm.store';
@@ -14,6 +16,8 @@ import type { TParticipant } from '@/types/player.type';
 import type { TSessionDraft, TSessionInput } from '@/types/session.type';
 import { errorMessage } from '@/utils/error.util';
 import { formatVND } from '@/utils/format.util';
+import { subject } from '@casl/ability';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { isEmpty } from 'lodash';
 import { useMemo, useRef, useState } from 'react';
@@ -29,12 +33,18 @@ export default function CalculatorPage() {
   const hydrated: boolean = useIsClient();
   const cloudOnline: boolean = useConnectionStore((state: ConnectionState) => state.cloudStatus === 'online');
 
-  const { data: groups, isPending: loadingGroups } = useQueryGroups();
+  const { ability, isAdmin } = useAuth();
+  const { data: allGroups, isPending: loadingGroups } = useQueryGroups();
+  // Chỉ liệt kê nhóm mà tài khoản có `session:write` (Admin thấy mọi nhóm).
+  const groups: TGroup[] = useMemo(
+    () => allGroups.filter((g: TGroup) => ability.can('session:write', subject(GroupSubject, { id: g.id }))),
+    [allGroups, ability],
+  );
   const { data: courts, isPending: loadingCourts } = useQueryCourts();
   const { data: shuttlecocks, isPending: loadingShuttlecocks } = useQueryShuttlecocks();
-  const { data: roles, isPending: loadingRoles } = useQueryRoles();
+  const { data: titles, isPending: loadingTitles } = useQueryMemberTitles();
   const { mutateAsync: saveSession } = useMutateSaveSession();
-  const loading: boolean = loadingGroups || loadingCourts || loadingShuttlecocks || loadingRoles;
+  const loading: boolean = loadingGroups || loadingCourts || loadingShuttlecocks || loadingTitles;
 
   const [selectedGroupId, setSelectedGroupId] = useState<string>('');
   // Toast "Hoàn tác" của các lần xoá vãng lai còn hiện: đóng khi đổi nhóm hoặc lưu để không khôi phục nhầm.
@@ -70,7 +80,7 @@ export default function CalculatorPage() {
     reset,
     waterEnabled,
     setWaterEnabled,
-  } = useCalculator(selectedGroup, courts, shuttlecocks, roles);
+  } = useCalculator(selectedGroup, courts, shuttlecocks, titles);
 
   async function handleGroupChange(groupId: string): Promise<void> {
     if (groupId === selectedGroupId) return;
@@ -152,6 +162,28 @@ export default function CalculatorPage() {
     return <LoadingState />;
   }
 
+  if (!loading && isEmpty(groups)) {
+    return (
+      <Card className="mx-auto mt-6 max-w-md">
+        <CardHeader>
+          <CardTitle>Chưa có nhóm nào để tính tiền</CardTitle>
+          <CardDescription>
+            {isAdmin
+              ? 'Chưa có nhóm nào. Tạo nhóm ở Cài đặt để bắt đầu tính tiền.'
+              : 'Tài khoản của bạn chưa có quyền tạo buổi chơi trong nhóm nào. Liên hệ Trưởng nhóm để được cấp quyền.'}
+          </CardDescription>
+        </CardHeader>
+        {isAdmin && (
+          <CardContent>
+            <Link href="/settings/groups" className="text-sm font-semibold text-[#059669] underline">
+              Đến Cài đặt nhóm
+            </Link>
+          </CardContent>
+        )}
+      </Card>
+    );
+  }
+
   return (
     <div className="grid grid-cols-1 gap-4 pb-20 lg:grid-cols-[minmax(0,1fr)_380px] lg:pb-0">
       <div className="flex flex-col gap-4">
@@ -169,7 +201,7 @@ export default function CalculatorPage() {
         <CalculatorParticipantSelector
           groupId={input.group_id}
           roster={roster}
-          roles={roles}
+          titles={titles}
           rosterLoading={loading}
           selectedIds={selectedIds}
           noWaterIds={noWaterIds}

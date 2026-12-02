@@ -15,7 +15,7 @@ export type TMember = Omit<Tables<'members'>, 'gender'> & {
 };
 
 /** Thông tin thành viên khi lưu nhóm (thứ tự trong mảng = thứ tự hiển thị). */
-export type TMemberDraft = Pick<TMember, 'id' | 'name' | 'gender' | 'role_id'>;
+export type TMemberDraft = Pick<TMember, 'id' | 'name' | 'gender' | 'title_id'>;
 
 /**
  * Người chơi đang được chọn ở màn hình tính tiền (thành viên cố định hoặc khách vãng lai).

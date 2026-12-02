@@ -1,6 +1,5 @@
 'use client';
 
-import type { AppAbility } from '@/auth';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -14,7 +13,6 @@ import {
 import { Button } from '@/components/ui/button';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import type { TSession, TSessionPlayer } from '@/types/session.type';
-import { Can } from '@casl/react';
 import { isEmpty, isNull } from 'lodash';
 import { Pencil } from 'lucide-react';
 import { type ChangeEvent, useState } from 'react';
@@ -26,6 +24,8 @@ interface HistoryPrepayerEditorProps {
   bill: TSession;
   /** Mất kết nối cloud thì không cho sửa. */
   cloudOnline: boolean;
+  /** Có `session:write` trên nhóm của buổi; không có thì ẩn nút. */
+  canWrite: boolean;
   /** Prepayer mới, `null` = "Chưa ghi nhận". */
   onConfirm: (prepayerId: string | null) => void;
 }
@@ -39,9 +39,9 @@ function playerOptionLabel(player: Pick<TSessionPlayer, 'name' | 'role' | 'type'
 
 /**
  * Nút "Sửa" + hộp thoại đổi người đã thanh toán trước của 1 buổi đã lưu.
- * Ẩn với người không có `session:write`; nút bị khóa khi offline.
+ * Ẩn với người không có `session:write` trên nhóm của buổi; nút bị khóa khi offline.
  */
-export function HistoryPrepayerEditor({ bill, cloudOnline, onConfirm }: HistoryPrepayerEditorProps) {
+export function HistoryPrepayerEditor({ bill, cloudOnline, canWrite, onConfirm }: HistoryPrepayerEditorProps) {
   const [open, setOpen] = useState<boolean>(false);
   const [draft, setDraft] = useState<string>('');
   const selectId: string = `history-prepayer-${bill.id}`;
@@ -54,8 +54,10 @@ export function HistoryPrepayerEditor({ bill, cloudOnline, onConfirm }: HistoryP
     setOpen(true);
   };
 
+  if (!canWrite) return null;
+
   return (
-    <Can<AppAbility> I="session:write" a="App">
+    <>
       <Button
         type="button"
         variant="ghost"
@@ -107,6 +109,6 @@ export function HistoryPrepayerEditor({ bill, cloudOnline, onConfirm }: HistoryP
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </Can>
+    </>
   );
 }

@@ -2,7 +2,7 @@
 
 import { FieldError } from '@/components/form/FieldError';
 import { MoneyInput } from '@/components/form/MoneyInput';
-import { Button } from '@/components/ui/button';
+import SettingsInlineForm from '@/components/settings/SettingsInlineForm';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
@@ -15,16 +15,19 @@ import { Controller, useForm } from 'react-hook-form';
 import { groupFormSchema, type GroupDraft } from '../schema/group.schema';
 
 interface SettingsGroupFormProps {
+  /** Tiêu đề khung `SettingsInlineForm` (VD: "Tạo nhóm mới", "Sửa thông tin nhóm"). */
+  title: string;
   initial: GroupDraft;
   courts: TCourt[];
   submitLabel: string;
   disabled?: boolean;
   /** Trả về thông báo lỗi để hiển thị (VD: trùng tên), hoặc null nếu lưu thành công. */
   onSubmit: (draft: GroupDraft) => Promise<string | null>;
-  onCancel?: () => void;
+  onCancel: () => void;
 }
 
 export default function SettingsGroupForm({
+  title,
   initial,
   courts,
   submitLabel,
@@ -38,6 +41,7 @@ export default function SettingsGroupForm({
     control,
     handleSubmit,
     setError,
+    watch,
     formState: { errors, isValid, isSubmitting },
   } = useForm<GroupDraft>({
     resolver: zodResolver(groupFormSchema),
@@ -45,25 +49,31 @@ export default function SettingsGroupForm({
     mode: 'onChange',
   });
 
+  const nameEmpty: boolean = watch('name').trim() === '';
+  const capEmpty: boolean = !watch('female_cap');
+
   const submit = handleSubmit(async (values) => {
     const message = await onSubmit(values);
     if (message) setError('root.server', { message });
   });
 
-  return (
-    <form
-      onSubmit={submit}
-      onKeyDown={(e) => {
-        if (e.key === 'Escape' && onCancel) onCancel();
-      }}
-      noValidate
-      className="flex flex-col gap-3"
-    >
+  const fields = (
+    <>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor={`${uid}-name`} className="text-xs font-semibold text-gray-600">
           Tên nhóm
+          <span className="text-destructive" aria-hidden>
+            *
+          </span>
         </Label>
-        <Input id={`${uid}-name`} {...register('name')} autoFocus aria-invalid={!!errors.name} placeholder="VD: Vụt Cầu Lông" />
+        <Input
+          id={`${uid}-name`}
+          {...register('name')}
+          autoFocus
+          aria-required
+          aria-invalid={!!errors.name}
+          placeholder="VD: Vụt Cầu Lông"
+        />
         <FieldError message={errors.name?.message} />
       </div>
 
@@ -127,17 +137,20 @@ export default function SettingsGroupForm({
       </div>
 
       <FieldError message={errors.root?.server?.message} />
+    </>
+  );
 
-      <div className="flex justify-end gap-2">
-        {onCancel && (
-          <Button type="button" variant="ghost" onClick={onCancel}>
-            Hủy
-          </Button>
-        )}
-        <Button type="submit" disabled={disabled || !isValid || isSubmitting}>
-          {submitLabel}
-        </Button>
-      </div>
-    </form>
+  return (
+    <SettingsInlineForm
+      title={title}
+      onSubmit={submit}
+      onCancel={onCancel}
+      submitLabel={submitLabel}
+      submitDisabled={disabled || !isValid}
+      submitting={isSubmitting}
+      helperText={nameEmpty ? 'Nhập tên nhóm để lưu.' : capEmpty ? 'Nhập mức trần nữ để lưu.' : undefined}
+    >
+      {fields}
+    </SettingsInlineForm>
   );
 }

@@ -3,7 +3,7 @@ import { SupabaseClientApi } from '../client/supabase.client';
 
 /** Nhóm chơi: bảng `groups` + thành viên trong bảng `members`. */
 export class GroupApi extends SupabaseClientApi {
-  /** Lấy danh sách nhóm kèm thành viên, sắp theo thời gian tạo. */
+  /** Lấy danh sách nhóm kèm thành viên (gồm `title_id`, `profile_id`), sắp theo thời gian tạo. */
   static async fetchAll(): Promise<TGroup[]> {
     const { data, error } = await this.database
       .from('groups')
@@ -21,6 +21,7 @@ export class GroupApi extends SupabaseClientApi {
 
   /**
    * Tạo mới hoặc ghi đè 1 nhóm cùng toàn bộ danh sách thành viên, trong 1 transaction (hàm `save_group`).
+   * Mỗi thành viên mang `title_id` (chức danh); `profile_id` (liên kết tài khoản) không đi qua đây mà do `ProfileApi.linkMember` quản lý.
    * Thành viên không còn trong danh sách sẽ bị xóa khỏi nhóm; lịch sử buổi chơi không bị ảnh hưởng.
    */
   static async save({ members, ...group }: TGroupSave): Promise<void> {

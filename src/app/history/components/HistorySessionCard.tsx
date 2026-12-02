@@ -1,7 +1,7 @@
 'use client';
 
-import { useAuth, type AppAbility } from '@/auth';
-import { AppSubjects } from '@/auth/casl/ability';
+import { useAuth } from '@/auth';
+import { GroupSubject } from '@/auth/casl/ability';
 import RoleBadge from '@/components/common/RoleBadge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -11,7 +11,7 @@ import type { TSession, TSessionPlayer } from '@/types/session.type';
 import { formatDateTimeVN } from '@/utils/date.util';
 import { describePayable, formatVND } from '@/utils/format.util';
 import { countPlayers } from '@/utils/session.util';
-import { Can } from '@casl/react';
+import { subject } from '@casl/ability';
 import { cn } from 'cn';
 import { isNull } from 'lodash';
 import {
@@ -70,8 +70,10 @@ export default function HistorySessionCard({
   const males: TSessionPlayer[] = bill.session_players.filter((p) => p.gender === 'MALE');
   const { totalCount, maleCount, femaleCount } = countPlayers(bill.session_players);
   const summary: TPaymentSummary = getPaymentSummary(bill);
-  const canMarkPayment: boolean = ability.can('payment:mark', AppSubjects);
-  const canWriteSession: boolean = ability.can('session:write', AppSubjects);
+  // Quyền tính theo nhóm của buổi chơi (Admin và vai trò toàn hệ thống có quyền trên mọi nhóm).
+  const groupSubject = subject(GroupSubject, { id: bill.group_id ?? '' });
+  const canWriteSession: boolean = ability.can('session:write', groupSubject);
+  const canMarkPayment: boolean = canWriteSession || ability.can('payment:mark', groupSubject);
   const paymentDisabled: boolean = !cloudOnline || !canMarkPayment;
   const prepayer: TSessionPlayer | null = prepayerOf(bill);
 
@@ -145,7 +147,12 @@ export default function HistorySessionCard({
                     </span>
                   </div>
                 </div>
-                <HistoryPrepayerEditor bill={bill} cloudOnline={cloudOnline} onConfirm={onSetPrepayer} />
+                <HistoryPrepayerEditor
+                  bill={bill}
+                  cloudOnline={cloudOnline}
+                  canWrite={canWriteSession}
+                  onConfirm={onSetPrepayer}
+                />
               </div>
               <p className={cn('text-[11px] leading-relaxed', prepayer ? 'text-emerald-900/75' : 'text-muted-foreground')}>
                 Người này đã đặt và trả trước tiền sân, tiền cầu. Phần tiền chơi của họ tự được tính là đã trả, những người còn
@@ -172,24 +179,21 @@ export default function HistorySessionCard({
 
             {(canMarkPayment || canWriteSession) && (
               <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
-                <Can<AppAbility> I="payment:mark" a="App" passThrough>
-                  {({ isAllowed }: { isAllowed: boolean }) =>
-                    isAllowed &&
-                    !summary.settled && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={onMarkAllPaid}
-                        disabled={paymentDisabled}
-                        className="border-emerald-300 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
-                      >
-                        <CheckCheck /> Đánh dấu tất cả đã thu
-                      </Button>
-                    )
-                  }
-                </Can>
+                {canMarkPayment && !summary.settled ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={onMarkAllPaid}
+                    disabled={paymentDisabled}
+                    className="border-emerald-300 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
+                  >
+                    <CheckCheck /> Đánh dấu tất cả đã thu
+                  </Button>
+                ) : (
+                  <span />
+                )}
 
-                <Can<AppAbility> I="session:write" a="App">
+                {canWriteSession && (
                   <Button
                     variant="ghost"
                     size="sm"
@@ -200,7 +204,7 @@ export default function HistorySessionCard({
                     {deleting ? <LoaderCircle className="animate-spin" /> : <Trash2 />}
                     Xóa
                   </Button>
-                </Can>
+                )}
               </div>
             )}
           </div>

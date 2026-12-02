@@ -21,11 +21,10 @@ export function useCourtsPage() {
   const loading: boolean = loadingCourts || loadingGroups;
   const loadError = courtsError ?? groupsError;
   const loadErrorMessage = loadError ? `Không tải được danh sách sân: ${errorMessage(loadError)}` : null;
-  /** Mỗi lúc chỉ mở 1 form: `'new'` = form thêm sân, id = form sửa sân đó, null = không mở form nào. */
+  /** Mỗi lúc chỉ mở 1 form: 'new' = thêm mới, id = sửa dòng đó, null = không mở. */
   const [formTarget, setFormTarget] = useState<'new' | string | null>(null);
   const creating: boolean = formTarget === 'new';
-  const editingId: string | null = formTarget === 'new' ? null : formTarget;
-  const disabled: boolean = !cloudIsOnline;
+  const editingId: string | null = creating ? null : formTarget;
   function openCreating(): void {
     setFormTarget('new');
   }
@@ -35,6 +34,7 @@ export function useCourtsPage() {
   function closeForm(): void {
     setFormTarget(null);
   }
+  const disabled: boolean = !cloudIsOnline;
   function findDuplicate(name: string, exceptId?: string): TCourt | undefined {
     const key: string = name.trim().toLowerCase();
     return courts.find((v) => v.id !== exceptId && v.name.trim().toLowerCase() === key);

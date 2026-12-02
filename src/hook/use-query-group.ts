@@ -19,7 +19,12 @@ export function useMutateSaveGroup() {
 
   return useMutation({
     mutationFn: (group: TGroupSave) => GroupApi.save(group),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: [EQueryKey.GROUPS] }),
+    // Lưu nhóm ghi đè thành viên (`title_id`, `profile_id`), nên liên kết tài khoản cũng cần tải lại.
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: [EQueryKey.GROUPS] }),
+        queryClient.invalidateQueries({ queryKey: [EQueryKey.MEMBERSHIPS] }),
+      ]),
   });
 }
 
@@ -33,6 +38,7 @@ export function useMutateDeleteGroup() {
       Promise.all([
         queryClient.invalidateQueries({ queryKey: [EQueryKey.GROUPS] }),
         queryClient.invalidateQueries({ queryKey: [EQueryKey.SESSIONS] }),
+        queryClient.invalidateQueries({ queryKey: [EQueryKey.MEMBERSHIPS] }),
       ]),
   });
 }

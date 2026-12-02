@@ -1,20 +1,26 @@
 'use client';
 
 import { ProfileApi } from '@/libs/supabase';
+import type { TMembershipWithTitlePermissions } from '@/libs/supabase/api/profile.api';
 import { SupabaseClientApi } from '@/libs/supabase/client/supabase.client';
 import type { TProfile } from '@/types/profile.type';
+import type { PermissionKey } from '@/types/permission.type';
 import type { TRole } from '@/types/role.type';
 import { AbilityProvider } from '@casl/react';
 import type { User } from '@supabase/supabase-js';
 import { QueryClient, useQueryClient } from '@tanstack/react-query';
 import { isNull } from 'lodash';
 import { createContext, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { buildAbilityForPermissions, type AppAbility } from '../casl/ability';
+import { buildAbility, type AppAbility } from '../casl/ability';
 
 export interface AuthContextValue {
   user: User | null;
   profile: TProfile | null;
   role: TRole | null;
+  /** Vai trò hệ thống là Quản trị viên (`roles.is_admin`). */
+  isAdmin: boolean;
+  /** Liên kết của tài khoản với thành viên các nhóm, kèm quyền Phạm vi nhóm của chức danh. */
+  memberships: TMembershipWithTitlePermissions[];
   ability: AppAbility;
   isAuthenticated: boolean;
   isLoading: boolean;
@@ -29,6 +35,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<TProfile | null>(null);
   const [role, setRole] = useState<TRole | null>(null);
+  const [memberships, setMemberships] = useState<TMembershipWithTitlePermissions[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   const loadUserProfile = useCallback(async (nextUser: User | null) => {
@@ -36,22 +43,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!nextUser) {
       setProfile(null);
       setRole(null);
+      setMemberships([]);
       return;
     }
 
     try {
-      const data = await ProfileApi.fetchByUserId(nextUser.id);
+      const [data, nextMemberships] = await Promise.all([
+        ProfileApi.fetchByUserId(nextUser.id),
+        ProfileApi.fetchMembershipsByUserId(nextUser.id).catch(() => []),
+      ]);
       if (data) {
         const { roles: linkedRole, ...profileRow } = data;
         setProfile(profileRow);
         setRole(linkedRole ?? null);
+        setMemberships(nextMemberships);
       } else {
         setProfile(null);
         setRole(null);
+        setMemberships([]);
       }
     } catch {
       setProfile(null);
       setRole(null);
+      setMemberships([]);
     }
   }, []);
 
@@ -107,25 +121,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
     setProfile(null);
     setRole(null);
+    setMemberships([]);
     await queryClient.invalidateQueries();
   }, [queryClient]);
 
-  const ability = useMemo<AppAbility>(() => {
-    return buildAbilityForPermissions(role?.permissions ?? []);
-  }, [role]);
+  const isAdmin: boolean = Boolean(role?.is_admin);
+
+  const ability = useMemo<AppAbility>(
+    () =>
+      buildAbility({
+        isAdmin,
+        rolePermissionKeys: (role?.role_permissions ?? []).map((rp) => rp.permission_key as PermissionKey),
+        memberships: memberships.map((m) => ({ groupId: m.group_id, titlePermissionKeys: m.title_permissions })),
+      }),
+    [isAdmin, role, memberships],
+  );
 
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
       profile,
       role,
+      isAdmin,
+      memberships,
       ability,
       isAuthenticated: !isNull(user),
       isLoading,
       signIn,
       signOut,
     }),
-    [user, profile, role, ability, isLoading, signIn, signOut],
+    [user, profile, role, isAdmin, memberships, ability, isLoading, signIn, signOut],
   );
 
   return (

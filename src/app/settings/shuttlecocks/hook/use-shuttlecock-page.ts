@@ -24,11 +24,10 @@ export function useShuttlecocksPage() {
   /** Loại mặc định luôn đứng đầu, các loại còn lại giữ thứ tự tạo. */
   const shuttlecocks: TShuttlecock[] = [...data].sort((a, b) => Number(b.is_default) - Number(a.is_default));
   const loadErrorMessage = loadError ? `Không tải được danh sách loại cầu: ${errorMessage(loadError)}` : null;
-  /** Mỗi lúc chỉ mở 1 form: `'new'` = form thêm loại cầu, id = form sửa loại đó, null = không mở form nào. */
+  /** Mỗi lúc chỉ mở 1 form: 'new' = thêm mới, id = sửa dòng đó, null = không mở. */
   const [formTarget, setFormTarget] = useState<'new' | string | null>(null);
   const creating: boolean = formTarget === 'new';
-  const editingId: string | null = formTarget === 'new' ? null : formTarget;
-  const disabled = !cloudOnline;
+  const editingId: string | null = creating ? null : formTarget;
   function openCreating(): void {
     setFormTarget('new');
   }
@@ -38,6 +37,7 @@ export function useShuttlecocksPage() {
   function closeForm(): void {
     setFormTarget(null);
   }
+  const disabled: boolean = !cloudOnline;
   function findDuplicate(name: string, exceptId?: string): TShuttlecock | undefined {
     const key = name.trim().toLowerCase();
     return shuttlecocks.find((s) => s.id !== exceptId && s.name.trim().toLowerCase() === key);

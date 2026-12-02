@@ -3,7 +3,7 @@
 import type { TCourt } from '@/types/court.type';
 import type { TGroup } from '@/types/group.type';
 import type { Gender, GuestSource, TParticipant } from '@/types/player.type';
-import type { TRole } from '@/types/role.type';
+import type { TMemberTitle } from '@/types/member-title.type';
 import type { TSessionDraft, TSessionInput } from '@/types/session.type';
 import type { TShuttlecock } from '@/types/shuttlecock.type';
 import { todayIso } from '@/utils/date.util';
@@ -11,6 +11,7 @@ import { countPlayers } from '@/utils/session.util';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { calculateBill } from '../utils/calculate-bill.util';
 import { clamp, isNull } from 'lodash';
+import { titleSnapshot } from '../utils/title-snapshot.util';
 import { effectivePrepayerId, resolvePayerId, resolvePrepayer } from '../utils/prepayer.util';
 
 const DEFAULT_INPUT: Omit<TSessionInput, 'iso_date'> = {
@@ -43,9 +44,14 @@ function pickDefaultCourtId(group: TGroup, courts: TCourt[]): string | null {
  * Khi đổi nhóm: xóa lựa chọn người chơi, điền lại mức trần nữ, sân mặc định và loại cầu mặc định của nhóm.
  * Khi chưa chọn nhóm: không tự điền sân/cầu/thành viên.
  */
-export function useCalculator(group: TGroup | undefined, courts: TCourt[], shuttlecocks: TShuttlecock[], roles: TRole[] = []) {
+export function useCalculator(
+  group: TGroup | undefined,
+  courts: TCourt[],
+  shuttlecocks: TShuttlecock[],
+  titles: TMemberTitle[] = [],
+) {
   const roster = useMemo(() => group?.members ?? [], [group]);
-  const rolesById = useMemo(() => new Map(roles.map((r) => [r.id, r])), [roles]);
+  const titlesById = useMemo(() => new Map(titles.map((t) => [t.id, t])), [titles]);
 
   const [input, setInput] = useState<TSessionInput>({ ...DEFAULT_INPUT, iso_date: '' });
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -220,16 +226,14 @@ export function useCalculator(group: TGroup | undefined, courts: TCourt[], shutt
     const fromRoster: TParticipant[] = roster
       .filter((m) => selectedSet.has(m.id))
       .map((m) => {
-        const memberRole = m.role_id ? rolesById.get(m.role_id) : undefined;
+        const memberTitle = m.title_id ? titlesById.get(m.title_id) : undefined;
         return {
           id: m.id,
           name: m.name,
           gender: m.gender,
           type: 'REGULAR',
           guest_source: null,
-          role: memberRole?.name ?? null,
-          role_color: memberRole?.color ?? null,
-          role_icon: memberRole?.icon ?? null,
+          ...titleSnapshot(memberTitle),
           drinks_water: !noWaterSet.has(m.id),
         };
       });
@@ -237,7 +241,7 @@ export function useCalculator(group: TGroup | undefined, courts: TCourt[], shutt
     const guestList = guests.map((g) => ({ ...g, drinks_water: !noWaterSet.has(g.id) }));
 
     return [...fromRoster, ...guestList];
-  }, [roster, rolesById, selectedIds, guests, noWaterIds]);
+  }, [roster, titlesById, selectedIds, guests, noWaterIds]);
 
   // Lựa chọn thủ công của người trả sân & cầu bị bỏ tích: xóa lựa chọn để rơi về Default_Prepayer.
   // Điều chỉnh state ngay trong lúc render (giống cách bỏ chọn sân/cầu đã bị xóa).
@@ -250,8 +254,8 @@ export function useCalculator(group: TGroup | undefined, courts: TCourt[], shutt
   const waterPayerId = waterEnabled ? resolvePayerId(input.water_payer_id, participants) : null;
   // Người trả sân & cầu không phụ thuộc công tắc tiền nước.
   const prepayer = useMemo(
-    () => resolvePrepayer(input.prepayer_id, roster, rolesById, participants),
-    [input.prepayer_id, roster, rolesById, participants],
+    () => resolvePrepayer(input.prepayer_id, roster, titlesById, participants),
+    [input.prepayer_id, roster, titlesById, participants],
   );
   const prepayerId = effectivePrepayerId(prepayer);
 

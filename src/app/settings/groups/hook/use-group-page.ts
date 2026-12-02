@@ -1,5 +1,6 @@
 'use client';
 
+import { GroupSubject, useAuth } from '@/auth';
 import { toast } from '@/components/ui/toast';
 import { useQueryCourts } from '@/hook/use-query-court';
 import { useMutateDeleteGroup, useMutateSaveGroup, useQueryGroups } from '@/hook/use-query-group';
@@ -9,6 +10,7 @@ import { ConnectionState, useConnectionStore } from '@/stores/connection.store';
 import type { TGroup, TGroupSave } from '@/types/group.type';
 import { nowIso } from '@/utils/date.util';
 import { errorMessage } from '@/utils/error.util';
+import { subject } from '@casl/ability';
 import { useRouter } from 'next/navigation';
 import { useBoolean } from 'usehooks-ts';
 import type { GroupDraft } from '../schema/group.schema';
@@ -17,6 +19,7 @@ import { deleteGroupConfirmOptions } from '../utils/delete-group.util';
 /** State và thao tác của trang danh sách nhóm. `page.tsx` chỉ lo hiển thị. */
 export function useGroupsPage() {
   const router = useRouter();
+  const { isAdmin, ability } = useAuth();
   const cloudOnline: boolean = useConnectionStore((state: ConnectionState) => state.cloudStatus === 'online');
   const { data: groups, isPending: groupIsPending, error: groupError } = useQueryGroups();
   const { data: courts, isPending: courtIsPending, error: courtError } = useQueryCourts();
@@ -27,8 +30,17 @@ export function useGroupsPage() {
   const loading: boolean = groupIsPending || courtIsPending || sessionIsPending || saveGroupPending;
   const loadError = groupError ?? courtError ?? sessionError;
   const loadErrorMessage = loadError ? `Không tải được danh sách nhóm: ${errorMessage(loadError)}` : null;
-  const { value: creating, setTrue: openCreating, setFalse: closeCreating } = useBoolean(false);
+  /** Trang này chỉ có form tạo nhóm (sửa nhóm nằm ở trang chi tiết). */
+  const { value: creating, setTrue: openCreating, setFalse: closeForm } = useBoolean(false);
   const disabled: boolean = !cloudOnline;
+
+  /** Chỉ Admin tạo được nhóm. */
+  const canCreateGroup: boolean = isAdmin;
+
+  /** Có `group:manage` trên đúng nhóm này (sửa/xóa nhóm, quản lý thành viên). */
+  function canManageGroup(groupId: string): boolean {
+    return ability.can('group:manage', subject(GroupSubject, { id: groupId }));
+  }
 
   function duplicateNameError(name: string, exceptId?: string): string | null {
     const key = name.trim().toLowerCase();
@@ -37,6 +49,7 @@ export function useGroupsPage() {
   }
 
   async function handleCreate(draft: GroupDraft): Promise<string | null> {
+    if (!canCreateGroup) return 'Chỉ quản trị viên mới được tạo nhóm.';
     const dupError = duplicateNameError(draft.name);
     if (dupError) return dupError;
     const now = nowIso();
@@ -50,7 +63,7 @@ export function useGroupsPage() {
     };
     try {
       await saveGroup(group);
-      closeCreating();
+      closeForm();
       toast.add({ type: 'success', title: `Đã tạo nhóm "${group.name}"` });
       router.push(`/settings/groups/${group.id}`);
       return null;
@@ -59,9 +72,14 @@ export function useGroupsPage() {
     }
   }
 
+  /** Số buổi chơi đã lưu của nhóm. */
+  function sessionCountOf(groupId: string): number {
+    return sessions.filter((s) => s.group_id === groupId).length;
+  }
+
   async function handleDelete(group: TGroup): Promise<void> {
-    const sessionCount: number = sessions.filter((s) => s.group_id === group.id).length;
-    if (!(await confirm(deleteGroupConfirmOptions(group, sessionCount)))) return;
+    if (!canManageGroup(group.id)) return;
+    if (!(await confirm(deleteGroupConfirmOptions(group, sessionCountOf(group.id))))) return;
     try {
       await deleteGroup(group.id);
       toast.add({ type: 'success', title: `Đã xóa nhóm "${group.name}"` });
@@ -77,15 +95,17 @@ export function useGroupsPage() {
   return {
     groups,
     courts,
-    sessions,
     cloudOnline,
     disabled,
     loading,
     loadErrorMessage,
     creating,
+    canCreateGroup,
+    canManageGroup,
     openCreating,
-    closeCreating,
+    closeForm,
     courtName,
+    sessionCountOf,
     handleCreate,
     handleDelete,
   };

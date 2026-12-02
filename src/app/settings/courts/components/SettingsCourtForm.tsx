@@ -1,6 +1,6 @@
 'use client';
 import { FieldError } from '@/components/form/FieldError';
-import { Button } from '@/components/ui/button';
+import SettingsInlineForm from '@/components/settings/SettingsInlineForm';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -8,6 +8,7 @@ import { useId } from 'react';
 import { useForm } from 'react-hook-form';
 import { courtFormSchema, type CourtDraft } from '../schema/court.schema';
 interface SettingsCourtFormProps {
+  title: string;
   initial: CourtDraft;
   submitLabel: string;
   disabled?: boolean;
@@ -15,49 +16,63 @@ interface SettingsCourtFormProps {
   onSubmit: (values: CourtDraft) => Promise<string | null>;
   onCancel: () => void;
 }
-/** Form thêm/sửa sân, hiện trong khung xanh khi bấm "Thêm sân" hoặc nút sửa. Escape để hủy. */
-export default function SettingsCourtForm({ initial, submitLabel, disabled, onSubmit, onCancel }: SettingsCourtFormProps) {
+/** Form thêm/sửa sân, hiện inline khi bấm "Thêm sân" hoặc "Sửa sân". Escape để hủy, Ctrl/Cmd+Enter để lưu. */
+export default function SettingsCourtForm({ title, initial, submitLabel, disabled, onSubmit, onCancel }: SettingsCourtFormProps) {
   const uid: string = useId();
   const {
     register,
     handleSubmit,
     setError,
+    watch,
     formState: { errors, isValid, isSubmitting },
   } = useForm<CourtDraft>({ resolver: zodResolver(courtFormSchema), defaultValues: initial, mode: 'onChange' });
+  const nameEmpty: boolean = watch('name').trim() === '';
   const submit = handleSubmit(async (values) => {
     const message = await onSubmit(values);
     if (message) setError('name', { message });
   });
   return (
-    <form
+    <SettingsInlineForm
+      title={title}
       onSubmit={submit}
-      onKeyDown={(e) => e.key === 'Escape' && onCancel()}
-      noValidate
-      className="flex flex-col gap-3 rounded-lg border border-emerald-200 bg-emerald-50/40 p-3"
+      onCancel={onCancel}
+      submitLabel={submitLabel}
+      submitDisabled={disabled || !isValid}
+      submitting={isSubmitting}
+      helperText={nameEmpty ? 'Nhập tên sân để lưu.' : undefined}
     >
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor={`${uid}-name`} className="text-xs font-semibold text-gray-600">
+          <Label htmlFor={`${uid}-name`} className="text-[13px] font-semibold text-gray-700">
             Tên sân
+            <span className="text-destructive" aria-hidden>
+              *
+            </span>
           </Label>
-          <Input id={`${uid}-name`} {...register('name')} autoFocus aria-invalid={!!errors.name} placeholder="VD: Sân Mỹ Đình" />
+          <Input
+            id={`${uid}-name`}
+            {...register('name')}
+            autoFocus
+            aria-required
+            aria-invalid={!!errors.name}
+            placeholder="VD: Sân Mỹ Đình"
+            className="h-11 placeholder:text-gray-400 sm:h-9"
+          />
           <FieldError message={errors.name?.message} />
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor={`${uid}-address`} className="text-xs font-semibold text-gray-600">
+          <Label htmlFor={`${uid}-address`} className="text-[13px] font-semibold text-gray-700">
             Địa chỉ (không bắt buộc)
           </Label>
-          <Input id={`${uid}-address`} {...register('address')} placeholder="VD: đường Lê Đức Thọ, Từ Liêm" />
+          <textarea
+            id={`${uid}-address`}
+            {...register('address')}
+            rows={2}
+            placeholder="VD: đường Lê Đức Thọ, Từ Liêm"
+            className="field-sizing-content min-h-17 w-full resize-none rounded-lg border border-input bg-transparent px-2.5 py-2 text-base outline-none placeholder:text-gray-400 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
+          />
         </div>
       </div>
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="ghost" onClick={onCancel}>
-          Hủy
-        </Button>
-        <Button type="submit" disabled={disabled || !isValid || isSubmitting}>
-          {submitLabel}
-        </Button>
-      </div>
-    </form>
+    </SettingsInlineForm>
   );
 }

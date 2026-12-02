@@ -4,7 +4,7 @@ import RoleBadge from '@/components/common/RoleBadge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import type { Gender, GuestSource, TMember, TParticipant } from '@/types/player.type';
-import type { TRole } from '@/types/role.type';
+import type { TMemberTitle } from '@/types/member-title.type';
 import { cn } from 'cn';
 import { Edit3, GlassWater, Mars, UserPlus, Users, Venus } from 'lucide-react';
 import { useMemo } from 'react';
@@ -18,7 +18,7 @@ const NO_IDS: string[] = [];
 interface CalculatorParticipantSelectorProps {
   groupId?: string | null;
   roster: TMember[];
-  roles: TRole[];
+  titles: TMemberTitle[];
   rosterLoading: boolean;
   selectedIds: string[];
   noWaterIds?: string[];
@@ -42,7 +42,7 @@ interface CalculatorParticipantSelectorProps {
 export default function CalculatorParticipantSelector({
   groupId,
   roster,
-  roles,
+  titles,
   rosterLoading,
   selectedIds,
   noWaterIds = NO_IDS,
@@ -63,7 +63,7 @@ export default function CalculatorParticipantSelector({
   onSelectPrepayer,
 }: CalculatorParticipantSelectorProps) {
   const selected: Set<string> = useMemo(() => new Set(selectedIds), [selectedIds]);
-  const rolesById: Map<string, TRole> = useMemo(() => new Map(roles.map((r) => [r.id, r])), [roles]);
+  const titlesById: Map<string, TMemberTitle> = useMemo(() => new Map(titles.map((t) => [t.id, t])), [titles]);
 
   return (
     <div className="rounded-2xl bg-white p-3.5 sm:p-6 shadow-sm border border-gray-100 flex flex-col gap-4 sm:gap-5">
@@ -164,7 +164,7 @@ export default function CalculatorParticipantSelector({
               const checked = selected.has(member.id);
               const isMale = member.gender === 'MALE';
               const drinksWater = !noWaterIds.includes(member.id);
-              const memberRole = member.role_id ? rolesById.get(member.role_id) : undefined;
+              const memberRole = member.title_id ? titlesById.get(member.title_id) : undefined;
               return (
                 <label
                   key={member.id}
@@ -241,7 +241,7 @@ export default function CalculatorParticipantSelector({
       {groupId && !rosterLoading && roster.length > 0 && (
         <CalculatorPrepayerPicker
           roster={roster}
-          rolesById={rolesById}
+          titlesById={titlesById}
           selectedIds={selectedIds}
           prepayer={prepayer}
           onSelect={onSelectPrepayer}

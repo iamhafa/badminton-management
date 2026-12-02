@@ -1,7 +1,7 @@
 'use client';
 import { FieldError } from '@/components/form/FieldError';
 import { MoneyInput } from '@/components/form/MoneyInput';
-import { Button } from '@/components/ui/button';
+import SettingsInlineForm from '@/components/settings/SettingsInlineForm';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formatVND, SHUTTLES_PER_TUBE } from '@/utils/format.util';
@@ -9,8 +9,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useId } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { shuttlecockFormSchema, type ShuttlecockDraft } from '../schema/shuttlecock.schema';
-
 interface SettingsShuttlecockFormProps {
+  title: string;
   initial: ShuttlecockDraft;
   submitLabel: string;
   disabled?: boolean;
@@ -18,9 +18,9 @@ interface SettingsShuttlecockFormProps {
   onSubmit: (values: ShuttlecockDraft) => Promise<string | null>;
   onCancel: () => void;
 }
-
-/** Form thêm/sửa loại cầu, hiện trong khung xanh khi bấm "Thêm loại cầu" hoặc nút sửa. Escape để hủy. */
+/** Form thêm/sửa loại cầu, hiện inline khi bấm "Thêm loại cầu" hoặc "Sửa loại cầu". Escape để hủy, Ctrl/Cmd+Enter để lưu. */
 export default function SettingsShuttlecockForm({
+  title,
   initial,
   submitLabel,
   disabled,
@@ -40,28 +40,48 @@ export default function SettingsShuttlecockForm({
     defaultValues: initial,
     mode: 'onChange',
   });
+  const nameEmpty: boolean = watch('name').trim() === '';
   const tubePrice: number = watch('tube_price');
+  const helperText: string | undefined = nameEmpty
+    ? 'Nhập tên loại cầu để lưu.'
+    : tubePrice > 0
+      ? undefined
+      : 'Nhập giá 1 ống để lưu.';
   const submit = handleSubmit(async (values) => {
     const message = await onSubmit(values);
     if (message) setError('name', { message });
   });
   return (
-    <form
+    <SettingsInlineForm
+      title={title}
       onSubmit={submit}
-      onKeyDown={(e) => e.key === 'Escape' && onCancel()}
-      noValidate
-      className="flex flex-col gap-3 rounded-lg border border-emerald-200 bg-emerald-50/40 p-3"
+      onCancel={onCancel}
+      submitLabel={submitLabel}
+      submitDisabled={disabled || !isValid}
+      submitting={isSubmitting}
+      helperText={helperText}
     >
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor={`${uid}-name`} className="text-xs font-semibold text-gray-600">
+          <Label htmlFor={`${uid}-name`} className="text-[13px] font-semibold text-gray-700">
             Tên loại cầu
+            <span className="text-destructive" aria-hidden>
+              *
+            </span>
           </Label>
-          <Input id={`${uid}-name`} {...register('name')} autoFocus aria-invalid={!!errors.name} placeholder="VD: Thành Công" />
+          <Input
+            id={`${uid}-name`}
+            {...register('name')}
+            autoFocus
+            aria-required
+            aria-invalid={!!errors.name}
+            placeholder="VD: Thành Công"
+            className="h-11 placeholder:text-gray-400 sm:h-9"
+          />
           <FieldError message={errors.name?.message} />
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor={`${uid}-price`} className="text-xs font-semibold text-gray-600">
+          <Label htmlFor={`${uid}-price`} className="text-[13px] font-semibold text-gray-700">
             Giá 1 ống ({SHUTTLES_PER_TUBE} quả)
           </Label>
           <div className="relative">
@@ -69,32 +89,28 @@ export default function SettingsShuttlecockForm({
               control={control}
               name="tube_price"
               render={({ field }) => (
-                <MoneyInput id={`${uid}-price`} {...field} aria-invalid={!!errors.tube_price} className="pr-14" />
+                <MoneyInput
+                  id={`${uid}-price`}
+                  {...field}
+                  aria-invalid={!!errors.tube_price}
+                  aria-describedby={`${uid}-price-hint`}
+                  className="h-11 pr-14 placeholder:text-gray-400 sm:h-9"
+                />
               )}
             />
-            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
+            <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs text-muted-foreground">
               đ/ống
             </span>
           </div>
           {errors.tube_price ? (
             <FieldError message={errors.tube_price.message} />
           ) : (
-            tubePrice > 0 && (
-              <p className="text-[11px] text-gray-500">
-                ≈ {formatVND(Math.round(tubePrice / SHUTTLES_PER_TUBE))}/quả. Khi tính tiền vẫn sửa được giá.
-              </p>
-            )
+            <p id={`${uid}-price-hint`} aria-live="polite" className="text-[11px] text-gray-500">
+              {tubePrice > 0 ? `≈ ${formatVND(Math.round(tubePrice / SHUTTLES_PER_TUBE))}/quả` : ''}
+            </p>
           )}
         </div>
       </div>
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="ghost" onClick={onCancel}>
-          Hủy
-        </Button>
-        <Button type="submit" disabled={disabled || !isValid || isSubmitting}>
-          {submitLabel}
-        </Button>
-      </div>
-    </form>
+    </SettingsInlineForm>
   );
 }

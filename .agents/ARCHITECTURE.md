@@ -25,9 +25,10 @@ src/
 │   │   ├── components/                     # CalculatorBillSummaryCard, CalculatorParticipantSelector,
 │   │   │                                   # CalculatorSessionCostForm, CalculatorGuestForm
 │   │   ├── hook/use-calculator.ts          # Screen state: group/court/shuttlecock selection, players, guests, water toggle, reset
-│   │   ├── utils/calculate-bill.ts         # Pure bill math: calculateBill, rounding, female cap split
+│   │   ├── utils/calculate-bill.util.ts         # Pure bill math: calculateBill, rounding, female cap split
+│   │   ├── utils/title-snapshot.util.ts         # Chức danh -> snapshot role / role_color / role_icon của session_players
 │   │   ├── schema/guest.schema.ts          # Guest form schema
-│   │   ├── layout.tsx                      # PermissionGuard ('session:write')
+│   │   ├── layout.tsx                      # PermissionGuard ('session:write', scope="anyGroup")
 │   │   └── page.tsx
 │   │
 │   ├── history/                            # /history (saved sessions)
@@ -35,9 +36,9 @@ src/
 │   │   │                                   # HistorySessionCard (expandable session, payment marks, delete),
 │   │   │                                   # HistoryPaymentControl (per-player paid toggle, transfer only), HistoryMonthHeader
 │   │   ├── hook/use-history-page.ts        # queries, filters, payment / delete handlers (page state)
-│   │   ├── utils/filter.ts                 # ALL_GROUPS, buildGroupFilterOptions, filterSessionsByGroup
-│   │   ├── utils/month.ts                  # groupSessionsByMonth (with month total / outstanding), sessionDateParts
-│   │   ├── utils/payment.ts                # getPaymentSummary, unpaidPlayerIds, formatPaidAt
+│   │   ├── utils/filter.util.ts                 # ALL_GROUPS, buildGroupFilterOptions, filterSessionsByGroup
+│   │   ├── utils/month.util.ts                  # groupSessionsByMonth (with month total / outstanding), sessionDateParts
+│   │   ├── utils/payment.util.ts                # getPaymentSummary, unpaidPlayerIds, formatPaidAt
 │   │   └── page.tsx
 │   │
 │   ├── login/                              # /login (email/password login, Split Court UI)
@@ -50,45 +51,60 @@ src/
 │   │   ├── components/                     # StatisticsStatTile, StatisticsCalendarDay, StatisticsSessionItem,
 │   │   │                                   # StatisticsLeaderboard, StatisticsAttendanceTier, StatisticsMedal,
 │   │   │                                   # StatisticsSkeleton, StatisticsEmptyMonth
-│   │   ├── hook/use-statistics-page.ts     # month / group / day state, wires queries to utils/stats.ts
-│   │   ├── utils/stats.ts                  # buildStatisticsGroups, summarizeSessions, buildCalendar, buildSessionRows, buildLeaderboard
-│   │   ├── utils/calendar.ts               # buildMonthGrid, WEEKDAY_HEADERS
-│   │   ├── utils/color.ts                  # groupColor (group colors, never the app green)
+│   │   ├── hook/use-statistics-page.ts     # month / group / day state, wires queries to utils/stats.util.ts
+│   │   ├── utils/stats.util.ts                  # buildStatisticsGroups, summarizeSessions, buildCalendar, buildSessionRows, buildLeaderboard
+│   │   ├── utils/calendar.util.ts               # buildMonthGrid, WEEKDAY_HEADERS
+│   │   ├── utils/color.util.ts                  # groupColor (group colors, never the app green)
 │   │   └── page.tsx
 │   │
 │   └── settings/                           # /settings/*
 │       ├── layout.tsx                      # Settings container layout
 │       ├── groups/                         # /settings/groups and /settings/groups/[id]
-│       │   ├── layout.tsx                  # PermissionGuard ('group:manage')
+│       │   ├── layout.tsx                  # PermissionGuard ('group:manage', scope="anyGroup")
 │       │   ├── page.tsx                    # Group summary list + create group
 │       │   ├── [id]/page.tsx               # Group detail: edit settings, delete, manage members
 │       │   ├── hook/                       # use-groups-page, use-group-detail-page
-│       │   ├── components/                 # SettingsGroupForm, SettingsGroupRosterManager, SettingsGroupMemberForm
-│       │   └── schema/                     # group.schema.ts, member.schema.ts
-│       ├── roles/                          # /settings/roles
+│       │   ├── components/                 # SettingsGroupRow, SettingsGroupForm, SettingsGroupDetailHeader, SettingsGroupMemberForm, SettingsGroupMemberRow
+│       │   ├── utils/                      # draft.util.ts, delete-group.util.ts
+│       │   └── schema/                     # group.schema.ts, member.schema.ts (title_id)
+│       ├── titles/                         # /settings/titles ("Chức danh": member_titles + title_permissions)
 │       │   ├── layout.tsx                  # PermissionGuard ('role:manage')
 │       │   ├── page.tsx
-│       │   ├── hook/use-roles-page.ts
-│       │   ├── components/                 # SettingsRoleForm, SettingsRoleCard
+│       │   ├── hook/use-titles-page.ts
+│       │   ├── components/                 # SettingsTitleRow, SettingsTitleForm
+│       │   ├── utils/draft.util.ts
+│       │   └── schema/title.schema.ts
+│       ├── roles/                          # /settings/roles ("Phân quyền": vai trò hệ thống + role_permissions)
+│       │   ├── layout.tsx                  # PermissionGuard ('role:manage')
+│       │   ├── page.tsx
+│       │   ├── hook/use-role-page.ts
+│       │   ├── components/                 # SettingsRoleRow, SettingsRoleForm
+│       │   ├── utils/draft.util.ts
 │       │   └── schema/role.schema.ts
+│       ├── accounts/                       # /settings/accounts (tài khoản: đổi vai trò hệ thống, liên kết thành viên)
+│       │   ├── layout.tsx                  # PermissionGuard ('role:manage')
+│       │   ├── page.tsx
+│       │   ├── hook/use-account-page.ts
+│       │   ├── components/                 # SettingsAccountRow, SettingsAccountRoleForm, SettingsAccountLinkForm
+│       │   └── utils/link.util.ts          # hasDuplicateLink, lọc thành viên chưa liên kết
 │       ├── courts/                         # /settings/courts
 │       │   ├── layout.tsx                  # PermissionGuard ('court:manage')
 │       │   ├── page.tsx
 │       │   ├── hook/use-courts-page.ts
-│       │   ├── components/SettingsCourtForm.tsx
+│       │   ├── components/                 # SettingsCourtRow, SettingsCourtForm
 │       │   └── schema/court.schema.ts
 │       └── shuttlecocks/                   # /settings/shuttlecocks
 │           ├── layout.tsx                  # PermissionGuard ('shuttlecock:manage')
 │           ├── page.tsx
 │           ├── hook/use-shuttlecocks-page.ts
-│           ├── components/SettingsShuttlecockForm.tsx
+│           ├── components/                 # SettingsShuttlecockRow, SettingsShuttlecockForm
 │           └── schema/shuttlecock.schema.ts
 │
 ├── auth/                                   # Auth & CASL RBAC
-│   ├── casl/ability.ts                     # AppAbility, buildAbilityForPermissions
-│   ├── guard/PermissionGuard.tsx           # Route/page permission guard
+│   ├── casl/ability.ts                     # AppAbility, buildAbility({ isAdmin, rolePermissionKeys, memberships }), subjects 'App' / 'Group'
+│   ├── guard/PermissionGuard.tsx           # Route/page permission guard (scope 'app' | 'anyGroup')
 │   ├── hook/use-auth.ts                    # useAuth()
-│   ├── provider/AuthProvider.tsx           # Supabase session + profile/role + CASL AbilityProvider
+│   ├── provider/AuthProvider.tsx           # Supabase session + profile/role + memberships + CASL AbilityProvider
 │   └── index.ts
 │
 ├── components/                             # Cross-route reusable UI
@@ -96,13 +112,21 @@ src/
 │   ├── form/                               # MoneyInput, FieldError
 │   ├── layout/                             # AppShell, AppSidebar, HeaderLayout
 │   ├── provider/QueryProvider.tsx          # QueryClient + browser online/offline listener
+│   ├── settings/                           # Settings list building blocks (entity-agnostic)
+│   │   ├── SettingsPageHeader.tsx          # Title, count pill, one-line description, add button
+│   │   ├── SettingsListCard.tsx            # Loading / offline / error / empty states, create form slot, list card
+│   │   ├── SettingsColorIconPicker.tsx     # Color + icon picker shared by title and role forms
+│   │   ├── SettingsListItem.tsx            # Row frame + "⋯" action menu; optional href (content = link), footer, accent bar
+│   │   └── SettingsInlineForm.tsx          # Form frame: title, helper text, Hủy/submit, Esc, Ctrl/Cmd+Enter
 │   └── ui/                                 # shadcn/ui primitives — DO NOT EDIT DIRECTLY
 │
 ├── enum/query-key.enum.ts                  # EQueryKey
 ├── hook/                                   # Shared TanStack Query hooks & UI hooks
 │   ├── use-query-court.ts                  # useQueryCourts, useMutateSaveCourt, useMutateDeleteCourt
 │   ├── use-query-group.ts                  # useQueryGroups, useMutateSaveGroup, useMutateDeleteGroup
-│   ├── use-query-role.ts                   # useQueryRoles, useSaveRoleMutation, useDeleteRoleMutation
+│   ├── use-query-member-title.ts           # useQueryMemberTitles, useMutateSaveMemberTitle, useMutateSaveTitlePermissions, useMutateDeleteMemberTitle
+│   ├── use-query-profile.ts                # useQueryProfiles, useQueryMemberships, role update + useMutateLinkMember
+│   ├── use-query-role.ts                   # useQueryRoles, useSaveRoleMutation, useMutateSaveRolePermissions, useDeleteRoleMutation
 │   ├── use-query-session.ts                # useQuerySessions, useQueryUnsettledSessions, useQueryMonthSessions, useMutateSaveSession,
 │   │                                       # useMutateDeleteSession, useMutateUpdatePayments
 │   ├── use-query-shuttlecock.ts            # useQueryShuttlecocks, useMutateShuttlecock, useMutateSetDefaultShuttlecock, useMutateDeleteShuttlecock
@@ -111,20 +135,20 @@ src/
 ├── libs/supabase/                          # Data access layer only
 │   ├── client/supabase.client.ts           # SupabaseClientApi base class: lazy client (env validated with zod), auth, isNetworkError
 │   ├── types/database.type.ts              # Generated by `pnpm db:types` — do not edit by hand
-│   ├── api/                                # Static class APIs: CourtApi, GroupApi, ProfileApi, RoleApi, SessionApi, ShuttlecockApi
+│   ├── api/                                # Static class APIs: CourtApi, GroupApi, MemberTitleApi, ProfileApi, RoleApi, SessionApi, ShuttlecockApi
 │   └── index.ts
 │
-├── store/                                  # Zustand UI stores
+├── stores/                                 # Zustand UI stores
 │   ├── confirm.store.ts                    # confirm(): promise-based confirmation dialog
 │   └── connection.store.ts                 # cloudStatus: 'connecting' | 'online' | 'offline'
 │
 ├── style/globals.css                       # Tailwind CSS v4
-├── types/                                  # Domain types (*.type.ts)
+├── types/                                  # Domain types (*.type.ts); permission.type.ts holds PERMISSION_CATALOG
 └── utils/                                  # Pure helpers
-    ├── date.ts                             # Date parsing/formatting, weekday, nowIso, todayIso
-    ├── error.ts                            # errorMessage
-    ├── format.ts                           # formatVND, describePayable, SHUTTLES_PER_TUBE, presets
-    └── session.ts                          # countPlayers, sumRoundedPayable
+    ├── date.util.ts                        # Date parsing/formatting, weekday, nowIso, todayIso
+    ├── error.util.ts                       # errorMessage
+    ├── format.util.ts                      # formatVND, describePayable, SHUTTLES_PER_TUBE, presets
+    └── session.util.ts                     # countPlayers, sumRoundedPayable
 ```
 
 ---
@@ -140,11 +164,11 @@ src/
 
 ### 3.2. Component naming
 
-- Every component file under `src/app/` is prefixed with its top-level screen name: `Calculator*` in `/calculator`, `History*` in `/history`, `Settings<Entity>*` in `/settings/*` (`SettingsCourtForm`, `SettingsGroupForm`, `SettingsGroupMemberForm`, `SettingsGroupRosterManager`, `SettingsShuttlecockForm`). Named exports use the same prefix. New route components follow the same rule.
+- Every component file under `src/app/` is prefixed with its top-level screen name: `Calculator*` in `/calculator`, `History*` in `/history`, `Settings<Entity>*` in `/settings/*` (`SettingsCourtForm`, `SettingsGroupForm`, `SettingsGroupMemberForm`, `SettingsGroupMemberRow`, `SettingsShuttlecockForm`). Named exports use the same prefix. New route components follow the same rule.
 
 ### 3.3. `src/libs/` (data access layer)
 
-- Only the Supabase client and the four class APIs. All database reads and writes go through them.
+- Only the Supabase client and the class APIs. All database reads and writes go through them.
 - Multi-table writes call Postgres functions with `rpc` so they run in one transaction.
 - Never put UI state, React hooks, calculation helpers or form schemas here.
 
@@ -152,15 +176,15 @@ src/
 
 - Managed by **shadcn/ui** on `@base-ui/react`. **DO NOT MODIFY.** Customize via props, `className`, or wrapper components.
 
-### 3.5. `src/hook/` vs `src/store/`
+### 3.5. `src/hook/` vs `src/stores/`
 
 - Server data (Supabase) goes only through TanStack Query hooks in `src/hook/`.
-- Zustand stores hold only small global UI state (`confirm.store.ts`, `connection.store.ts`). No large stores or contexts.
+- Zustand stores hold only small global UI state (`src/stores/confirm.store.ts`, `connection.store.ts`). No large stores or contexts.
 
 ### 3.6. `src/utils/`
 
-- Stateless, deterministic, no React / DOM / network dependencies. Concise file names (`date.ts`, not `date-utils.ts`).
-- `session.ts` holds helpers shared by several routes: `countPlayers`, `sessionGroupKey` (group id, or `deleted:<group_name>` for sessions of a deleted group), `sessionGroupName`.
+- Stateless, deterministic, no React / DOM / network dependencies. Concise file names (`date.util.ts`, not `date-utils.ts`).
+- `session.util.ts` holds helpers shared by several routes: `countPlayers`, `sessionGroupKey` (group id, or `deleted:<group_name>` for sessions of a deleted group), `sessionGroupName`.
 
 ---
 
@@ -192,6 +216,7 @@ Supabase (Postgres, REST via PostgREST)
    - Exceptions (optimistic): `useMutateDeleteSession` removes the session from every `['sessions', ...]` cache immediately, and `useMutateUpdatePayments` applies payment marks immediately. Both restore the previous caches if the write fails. After a payment write, only `['sessions', 'sessions-unsettled']` is re-fetched (after the last of several quick writes), so a session that becomes settled leaves the "Chưa thu đủ" list.
 
    - `useQueryMonthSessions(month)` (key `['sessions', 'sessions-month', 'yyyy-MM']`, `SessionApi.fetchByMonth`) loads one month for `/statistic`. It uses `placeholderData: keepPreviousData` instead of `initialData: []`, so switching months keeps the previous month on screen instead of flashing the empty state. Being under the `['sessions']` prefix, it is refreshed / updated by every session mutation above.
+
 3. **Connection status**
    - `QueryProvider` sets `connection.store` from two sources: every query success/error (`QueryCache` callbacks) and the browser `online`/`offline` events.
    - `HeaderLayout` shows the status. Pages disable edit actions while not online.
@@ -213,17 +238,63 @@ Supabase (Postgres, REST via PostgREST)
 - Marking / unmarking one player shows a toast with "Hoàn tác" that restores the previous method and `paid_at`.
 - Amounts come from `rounded_payable` on the same row: > 0 must pay, < 0 gets a refund (e.g. the water buyer), 0 needs nothing.
 - `SessionApi.updatePayments(sessionId, playerIds, method, paidAt)` updates those two columns for the given players in one request.
-- "Chưa thu đủ" filtering runs in the database: `SessionApi.fetchUnsettled()` embeds `session_players` a second time as an empty `unpaid:session_players!inner()` filtered by `paid_method is null` and `rounded_payable <> 0` (query key `['sessions', 'sessions-unsettled']`). The group filter is still applied in the browser on top of it. Per-session payment summaries and outstanding totals are computed in the browser (`app/history/utils/payment.ts`).
+- "Chưa thu đủ" filtering runs in the database: `SessionApi.fetchUnsettled()` embeds `session_players` a second time as an empty `unpaid:session_players!inner()` filtered by `paid_method is null` and `rounded_payable <> 0` (query key `['sessions', 'sessions-unsettled']`). The group filter is still applied in the browser on top of it. Per-session payment summaries and outstanding totals are computed in the browser (`app/history/utils/payment.util.ts`).
 
 ### Statistics screen
+
 - One month at a time (default: the current month; "next" stops at the current month). Figures count every `session_players` row, guests included.
 - Leaderboard per group, regular members only (`type = 'REGULAR'`, `player_id = members.id`): current members of the group (0 sessions shown too) plus people who played that month but have left the group (name / gender from their latest session). Deleted groups list only people who played.
 - Dense ranking by session count: equal counts share a rank and the next count gets the next rank (6, 5, 5, 4 → 1, 2, 2, 3). Each rank is one attendance tier ("Đi đủ 7/7 buổi", "Đi 6/7 buổi"... "Chưa đi buổi nào"); the first 3 tiers with at least 1 session get a gold / silver / bronze medal, and the card header names the top tier.
 
 ## 6. Data Model, Forms & Schemas
 
-- The database schema lives in `supabase/migrations/` and is developed against the local Supabase stack (`npx supabase start`); `src/libs/supabase/types/database.type.ts` is generated from it with `pnpm db:types:local`. Every table has `created_at` / `updated_at` (trigger `set_updated_at` keeps `updated_at` current). It has tables `courts`, `shuttlecocks`, `groups`, `members`, `sessions`, `session_players`; `check` constraints for enum columns; rpc functions `save_session`, `save_group`, `set_default_shuttlecock`; RLS policies (currently public read/write because there is no login).
-- There is **no mapper**: app types are the database rows (`Tables<'sessions'>`...) with enum columns narrowed in `src/types/*.type.ts`. Joined results have nested arrays (`TGroup.members`, `TSession.session_players`).
+- The database schema lives in `supabase/migrations/` and is developed against the local Supabase stack (`npx supabase start`); `src/libs/supabase/types/database.type.ts` is generated from it with `pnpm db:types:local`. Every table has `created_at` / `updated_at` (trigger `set_updated_at` keeps `updated_at` current). Tables: `courts`, `shuttlecocks`, `groups`, `members`, `sessions`, `session_players`, `profiles`, `roles`, `member_titles`, `title_permissions`, `role_permissions`; `check` constraints for enum columns; rpc functions `save_session`, `save_group`, `set_default_shuttlecock`. Every table is publicly readable; writes go through the RLS policies described in 6.2.
+### 6.1. Titles, system roles and permissions
+
+Two separate concepts, never mixed:
+
+- **Chức danh (title)**: `member_titles` (name, color, icon, position). Shared by all groups, assigned to a group member through `members.title_id` (`on delete set null`). Its permissions are rows of `title_permissions (title_id, permission_key)`. Only the three group-scope keys are allowed. Managed at `/settings/titles`.
+- **Vai trò hệ thống (system role)**: `roles` (name, color, icon, position, `is_admin`), assigned to a login account through `profiles.role_id`. Its permissions are rows of `role_permissions (role_id, permission_key)`, any of the six keys. The row with `is_admin = true` (Quản trị viên) is locked in the UI and by trigger. Managed at `/settings/roles` ("Phân quyền"); the account-to-role assignment is at `/settings/accounts`.
+- `roles.permissions` and `members.role_id` no longer exist (dropped by migration `titles_and_permissions_contract`).
+- **Account-to-member link**: `members.profile_id` (`profiles.id`, `on delete set null`, `null` = not linked). A partial unique index `members_one_profile_per_group_idx (group_id, profile_id) where profile_id is not null` allows one linked member per account per group, but the same account may be linked in several groups. Only an admin can change `profile_id` (trigger `guard_member_profile_link`).
+- **Snapshots**: a saved session keeps `role` / `role_color` / `role_icon` on each `session_players` row, copied from the player's title at save time (`app/calculator/utils/title-snapshot.util.ts`). History and Statistic read only the snapshot, so later title changes do not rewrite old sessions.
+
+### 6.2. Permission catalog (two places)
+
+- There is **no `permissions` table**. The catalog is the constant `PERMISSION_CATALOG` in `src/types/permission.type.ts` (`key`, `label`, `description`, `scope`). `PermissionKey`, `PermissionScope`, `ALL_PERMISSION_KEYS` and `GROUP_PERMISSION_KEYS` are derived from it. Screens read labels and scopes from this constant, not from a query.
+- Keys and scope:
+  - `scope = 'group'` (assignable to titles and roles): `group:manage`, `session:write`, `payment:mark`.
+  - `scope = 'global'` (roles only): `court:manage`, `shuttlecock:manage`, `role:manage`.
+- In the database, `permission_key` is `text` with a `check`: `title_permissions_permission_key_check` (the three group keys) and `role_permissions_permission_key_check` (all six keys).
+- The key list therefore lives in **two places**: the TypeScript catalog and the SQL `check` constraints. Adding or renaming a key needs both a new migration (replace the constraints) and a catalog edit. There is no automated check between the two; the duplication is accepted.
+
+### 6.3. Permission functions and RLS
+
+- `has_permission(p_permission text)`: true when the current user's role `is_admin`, or `role_permissions` of that role contains the key.
+- `has_group_permission(p_permission text, p_group_id text)`: true when `has_permission(p_permission)` (a role permission applies to every group), or the user is linked to a member of `p_group_id` whose title has the key in `title_permissions`. Both functions are `security definer`, `stable`, `set search_path = ''`, and return `false` without a login. `is_admin()` is the helper for admin-only rules.
+- RLS (all tables publicly readable; writes are for the `authenticated` role):
+  - `groups`: insert only `is_admin()`; update and delete need `group:manage` on that group.
+  - `members`: all writes need `group:manage` on `group_id`.
+  - `sessions`: insert, update and delete need `session:write` on `group_id`.
+  - `session_players`: insert and delete need `session:write`; update needs `payment:mark` or `session:write`, always checked against the `group_id` of the parent session.
+  - `courts`, `shuttlecocks`: `court:manage` / `shuttlecock:manage` (global).
+  - `roles`, `role_permissions`, `member_titles`, `title_permissions`: `role:manage` (global).
+- Guard triggers: `guard_roles_change` (system role cannot be created, edited or deleted from a login; a user cannot delete the role they hold), `guard_profile_role_change` (no changing your own role; only an admin assigns or removes the admin role), `guard_member_profile_link` (only an admin changes `members.profile_id`).
+- Data migration and seeding (copying titles, assigning roles) are manual SQL scripts, not part of migrations. Migrations contain structure only.
+
+### 6.4. CASL model (client)
+
+- `buildAbility({ isAdmin, rolePermissionKeys, memberships })` in `src/auth/casl/ability.ts` has two subjects:
+  - `'App'`: for global checks. Admin gets every key. Other accounts get each key of their system role.
+  - `'Group'`: for per-group checks, written as `subject('Group', { id })`. Admin gets every key with no condition. A key of the system role is granted on every group (no condition). Each membership adds the title's keys with condition `{ id: groupId }`.
+- Accounts with no role and no membership get an empty ability. The ability mirrors `has_permission` / `has_group_permission`; the database stays the real enforcement.
+- `AuthProvider` loads the profile with its role and `role_permissions` (`ProfileApi.fetchByUserId`) and the account's memberships with title permissions (`ProfileApi.fetchMembershipsByUserId`), then builds the ability.
+- `PermissionGuard` takes `permission` and `scope`. `scope="app"` (default) checks `ability.can(permission, 'App')`. `scope="anyGroup"` checks the `'Group'` subject without an id, so CASL ignores the `{ id }` condition and the check passes if the permission exists on at least one group. It is used for `/calculator` (`session:write`) and `/settings/groups` (`group:manage`). The `/settings/titles`, `/settings/roles` and `/settings/accounts` pages require `role:manage` on `'App'`; courts and shuttlecocks use their own keys.
+- Inside a page, actions on one group use `ability.can(key, subject('Group', { id }))`: group edit/delete and members (`group:manage`), calculator group list and saving (`session:write`), History payment marks (`payment:mark` or `session:write`), deleting a session and editing the prepayer (`session:write`) on the session's `group_id`. Creating a group is shown only when `isAdmin`.
+
+### 6.5. Types, forms and schemas
+
+- There is **no mapper**: app types are the database rows (`Tables<'sessions'>`...) with enum columns narrowed in `src/types/*.type.ts`. Joined results have nested arrays (`TGroup.members`, `TSession.session_players`). `TMemberTitle` and the permission types are in `src/types/member-title.type.ts` and `src/types/permission.type.ts`.
 - Sessions store money results as a snapshot (`total_cost`, `rounded_*_unit`, per-player `rounded_payable`...). Display values (session title, player counts) are computed when shown (`buildSessionTitle`, `countPlayers`).
 - Form schemas (`src/app/<route>/schema/`) validate what the user types with `react-hook-form` + zod and use column names. Postgres validates stored data, so there are no read-side zod schemas.
 
@@ -244,9 +315,11 @@ Routes:
 - `/calculator`: session cost calculation
 - `/history`: saved sessions
 - `/login`: email/password admin login
-- `/settings/groups`: group list
+- `/settings/groups`: group list (creating a group is admin only)
 - `/settings/groups/[id]`: group detail and members
-- `/settings/roles`: role & permissions management
+- `/settings/titles`: member titles (Chức danh) and their group-scope permissions
+- `/settings/roles`: system roles and permissions (Phân quyền)
+- `/settings/accounts`: login accounts, system role per account, account-to-member links
 - `/settings/courts`: courts
 - `/settings/shuttlecocks`: shuttlecock types and prices
 

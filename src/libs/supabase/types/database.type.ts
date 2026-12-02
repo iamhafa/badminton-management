@@ -16,6 +16,7 @@ export type Database = {
           name: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           address?: string;
           created_at?: string;
@@ -41,6 +42,7 @@ export type Database = {
           name: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           default_court_id?: string | null;
@@ -67,6 +69,37 @@ export type Database = {
           },
         ];
       };
+      member_titles: {
+        Row: {
+          color: string;
+          created_at: string;
+          icon: string | null;
+          id: string;
+          name: string;
+          position: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          color?: string;
+          created_at?: string;
+          icon?: string | null;
+          id?: string;
+          name: string;
+          position?: number;
+          updated_at?: string;
+        };
+        Update: {
+          color?: string;
+          created_at?: string;
+          icon?: string | null;
+          id?: string;
+          name?: string;
+          position?: number;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       members: {
         Row: {
           created_at: string;
@@ -75,9 +108,11 @@ export type Database = {
           id: string;
           name: string;
           position: number;
-          role_id: string | null;
+          profile_id: string | null;
+          title_id: string | null;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           gender: string;
@@ -85,7 +120,8 @@ export type Database = {
           id?: string;
           name: string;
           position?: number;
-          role_id?: string | null;
+          profile_id?: string | null;
+          title_id?: string | null;
           updated_at?: string;
         };
         Update: {
@@ -95,7 +131,8 @@ export type Database = {
           id?: string;
           name?: string;
           position?: number;
-          role_id?: string | null;
+          profile_id?: string | null;
+          title_id?: string | null;
           updated_at?: string;
         };
         Relationships: [
@@ -107,10 +144,17 @@ export type Database = {
             referencedColumns: ['id'];
           },
           {
-            foreignKeyName: 'members_role_id_fkey';
-            columns: ['role_id'];
+            foreignKeyName: 'members_profile_id_fkey';
+            columns: ['profile_id'];
             isOneToOne: false;
-            referencedRelation: 'roles';
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'members_title_id_fkey';
+            columns: ['title_id'];
+            isOneToOne: false;
+            referencedRelation: 'member_titles';
             referencedColumns: ['id'];
           },
         ];
@@ -124,6 +168,7 @@ export type Database = {
           role_id: string | null;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           display_name?: string | null;
@@ -150,6 +195,30 @@ export type Database = {
           },
         ];
       };
+      role_permissions: {
+        Row: {
+          permission_key: string;
+          role_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          permission_key: string;
+          role_id: string;
+        };
+        Update: {
+          permission_key?: string;
+          role_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'role_permissions_role_id_fkey';
+            columns: ['role_id'];
+            isOneToOne: false;
+            referencedRelation: 'roles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       roles: {
         Row: {
           color: string;
@@ -157,19 +226,20 @@ export type Database = {
           description: string | null;
           icon: string | null;
           id: string;
+          is_admin: boolean;
           name: string;
-          permissions: string[];
           position: number;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           color?: string;
           created_at?: string;
           description?: string | null;
           icon?: string | null;
           id?: string;
+          is_admin?: boolean;
           name: string;
-          permissions?: string[];
           position?: number;
           updated_at?: string;
         };
@@ -179,8 +249,8 @@ export type Database = {
           description?: string | null;
           icon?: string | null;
           id?: string;
+          is_admin?: boolean;
           name?: string;
-          permissions?: string[];
           position?: number;
           updated_at?: string;
         };
@@ -210,6 +280,7 @@ export type Database = {
           water_credit: number;
           water_share: number;
         };
+        ComputedFields: never;
         Insert: {
           base_share?: number;
           court_and_shuttle_share?: number;
@@ -293,6 +364,7 @@ export type Database = {
           water_payer_id: string | null;
           water_per_person: number;
         };
+        ComputedFields: never;
         Insert: {
           court_fee?: number;
           court_id?: string | null;
@@ -378,6 +450,7 @@ export type Database = {
           tube_price: number;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           id?: string;
@@ -396,12 +469,41 @@ export type Database = {
         };
         Relationships: [];
       };
+      title_permissions: {
+        Row: {
+          permission_key: string;
+          title_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          permission_key: string;
+          title_id: string;
+        };
+        Update: {
+          permission_key?: string;
+          title_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'title_permissions_title_id_fkey';
+            columns: ['title_id'];
+            isOneToOne: false;
+            referencedRelation: 'member_titles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
     };
     Views: {
       [_ in never]: never;
     };
     Functions: {
+      has_group_permission: {
+        Args: { p_group_id: string; p_permission: string };
+        Returns: boolean;
+      };
       has_permission: { Args: { p_permission: string }; Returns: boolean };
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       save_group: {
         Args: { p_group: Json; p_members: Json };
         Returns: undefined;

@@ -1,7 +1,7 @@
 import { isNull, isUndefined } from 'lodash';
 
 import type { TMember, TParticipant } from '@/types/player.type';
-import type { TRole } from '@/types/role.type';
+import type { TMemberTitle } from '@/types/member-title.type';
 
 const LEADER_ROLE_NAME = 'Trưởng nhóm';
 
@@ -35,8 +35,8 @@ export type TPrepayerResolution = {
 };
 
 /** Default_Prepayer: thành viên đầu tiên trong Roster có vai trò tên "Trưởng nhóm"; không có thì `null`. */
-export function leaderIdOf(roster: TMember[], rolesById: Map<string, TRole>): string | null {
-  const leader = roster.find((m) => !isNull(m.role_id) && rolesById.get(m.role_id)?.name === LEADER_ROLE_NAME);
+export function leaderIdOf(roster: TMember[], titlesById: Map<string, TMemberTitle>): string | null {
+  const leader = roster.find((m) => !isNull(m.title_id) && titlesById.get(m.title_id)?.name === LEADER_ROLE_NAME);
   return isUndefined(leader) ? null : leader.id;
 }
 
@@ -47,7 +47,7 @@ export function leaderIdOf(roster: TMember[], rolesById: Map<string, TRole>): st
 export function resolvePrepayer(
   current: string | null,
   roster: TMember[],
-  rolesById: Map<string, TRole>,
+  titlesById: Map<string, TMemberTitle>,
   participants: TParticipant[],
 ): TPrepayerResolution {
   const isIn = (id: string) => participants.some((p) => p.id === id);
@@ -55,7 +55,7 @@ export function resolvePrepayer(
   if (!isNull(current) && roster.some((m) => m.id === current) && isIn(current)) {
     return { candidateId: current, isDefault: false, isParticipating: true, hasEligibleMember };
   }
-  const leaderId = leaderIdOf(roster, rolesById);
+  const leaderId = leaderIdOf(roster, titlesById);
   return {
     candidateId: leaderId,
     isDefault: true,
