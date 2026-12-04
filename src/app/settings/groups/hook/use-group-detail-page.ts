@@ -1,6 +1,6 @@
 'use client';
 
-import { GroupSubject, useAuth } from '@/auth';
+import { asGroup, useAppAbility } from '@/auth';
 import { toast } from '@/components/ui/toast';
 import { useQueryCourts } from '@/hook/use-query-court';
 import { useMutateDeleteGroup, useMutateSaveGroup, useQueryGroups } from '@/hook/use-query-group';
@@ -13,7 +13,6 @@ import type { TGroupSave } from '@/types/group.type';
 import type { TMember, TMemberDraft } from '@/types/player.type';
 import type { TMemberTitle } from '@/types/member-title.type';
 import { errorMessage } from '@/utils/error.util';
-import { subject } from '@casl/ability';
 import { isEmpty } from 'lodash';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
@@ -29,9 +28,9 @@ export function useGroupDetailPage() {
   const router = useRouter();
   const { id: groupId } = useParams<{ id: string }>();
   const searchParams = useSearchParams();
-  const { ability } = useAuth();
+  const ability = useAppAbility();
   /** Có `group:manage` trên đúng nhóm này (sửa/xóa nhóm, quản lý thành viên). */
-  const canManage: boolean = ability.can('group:manage', subject(GroupSubject, { id: groupId }));
+  const canManage: boolean = ability.can('update', asGroup({ id: groupId }));
 
   const cloudOnline: boolean = useConnectionStore((state: ConnectionState) => state.cloudStatus === 'online');
   const { data: groups, isPending: groupsPending } = useQueryGroups();

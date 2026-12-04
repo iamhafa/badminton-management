@@ -25,7 +25,7 @@ export default function AccountsPage() {
     closeForm,
     lockReason,
     handleSaveRole,
-    isAdmin,
+    canLinkMembers,
     groups,
     membershipsByProfile,
     unlinkedMembersOf,
@@ -68,13 +68,13 @@ export default function AccountsPage() {
                 lockReason={lockReason(profile)}
                 disabled={disabled}
                 onEdit={() => openEditing(profile.id)}
-                isAdmin={isAdmin}
+                canLinkMembers={canLinkMembers}
                 groups={groups}
                 memberships={membershipsByProfile.get(profile.id) ?? []}
                 onLink={() => openLinking(profile.id)}
                 onUnlink={(memberId: string) => handleUnlink(profile, memberId)}
               />
-              {isAdmin && linkingId === profile.id && (
+              {canLinkMembers && linkingId === profile.id && (
                 <li className="p-2">
                   <SettingsAccountLinkForm
                     email={profile.email}

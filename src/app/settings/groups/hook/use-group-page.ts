@@ -1,6 +1,6 @@
 'use client';
 
-import { GroupSubject, useAuth } from '@/auth';
+import { asGroup, useAppAbility } from '@/auth';
 import { toast } from '@/components/ui/toast';
 import { useQueryCourts } from '@/hook/use-query-court';
 import { useMutateDeleteGroup, useMutateSaveGroup, useQueryGroups } from '@/hook/use-query-group';
@@ -10,7 +10,6 @@ import { ConnectionState, useConnectionStore } from '@/stores/connection.store';
 import type { TGroup, TGroupSave } from '@/types/group.type';
 import { nowIso } from '@/utils/date.util';
 import { errorMessage } from '@/utils/error.util';
-import { subject } from '@casl/ability';
 import { useRouter } from 'next/navigation';
 import { useBoolean } from 'usehooks-ts';
 import type { GroupDraft } from '../schema/group.schema';
@@ -19,7 +18,7 @@ import { deleteGroupConfirmOptions } from '../utils/delete-group.util';
 /** State và thao tác của trang danh sách nhóm. `page.tsx` chỉ lo hiển thị. */
 export function useGroupsPage() {
   const router = useRouter();
-  const { isAdmin, ability } = useAuth();
+  const ability = useAppAbility();
   const cloudOnline: boolean = useConnectionStore((state: ConnectionState) => state.cloudStatus === 'online');
   const { data: groups, isPending: groupIsPending, error: groupError } = useQueryGroups();
   const { data: courts, isPending: courtIsPending, error: courtError } = useQueryCourts();
@@ -35,11 +34,11 @@ export function useGroupsPage() {
   const disabled: boolean = !cloudOnline;
 
   /** Chỉ Admin tạo được nhóm. */
-  const canCreateGroup: boolean = isAdmin;
+  const canCreateGroup: boolean = ability.can('create', 'Group');
 
   /** Có `group:manage` trên đúng nhóm này (sửa/xóa nhóm, quản lý thành viên). */
   function canManageGroup(groupId: string): boolean {
-    return ability.can('group:manage', subject(GroupSubject, { id: groupId }));
+    return ability.can('update', asGroup({ id: groupId }));
   }
 
   function duplicateNameError(name: string, exceptId?: string): string | null {

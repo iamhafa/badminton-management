@@ -4,7 +4,9 @@ import type { ReactNode } from 'react';
 export default function AccountsLayout({ children }: { children: ReactNode }) {
   return (
     <>
-      <PermissionGuard permission="role:manage">{children}</PermissionGuard>
+      <PermissionGuard I="update" a="Account">
+        {children}
+      </PermissionGuard>
     </>
   );
 }

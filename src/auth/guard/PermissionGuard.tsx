@@ -3,36 +3,36 @@
 import LoadingState from '@/components/common/LoadingState';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import type { PermissionKey } from '@/types/permission.type';
 import { ArrowLeft, Lock, LogIn } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { AppSubjects, GroupSubject, type GroupSubjectObject } from '../casl/ability';
+import type { AppAbilities } from '../casl/ability';
+import { useAppAbility } from '../casl/react';
 import { useAuth } from '../hook/use-auth';
 
-interface PermissionGuardProps {
-  permission: PermissionKey;
-  /** `anyGroup`: cho qua khi có quyền này trên ít nhất một nhóm (hoặc toàn hệ thống). Mặc định kiểm tra theo `'App'`. */
-  scope?: 'app' | 'anyGroup';
-  children: ReactNode;
-}
+/** Mỗi cặp hợp lệ của `AppAbilities` thành `{ I, a }`, nên `I` chỉ nhận hành động hợp lệ với `a` đã chọn. */
+type GuardCheck<T extends AppAbilities = AppAbilities> = T extends [infer Action, infer Subject]
+  ? { I: Action; a: Extract<Subject, string> }
+  : never;
+
+type PermissionGuardProps = GuardCheck & { children: ReactNode };
 
 /**
- * Chặn truy cập trực tiếp các trang yêu cầu đăng nhập hoặc quyền cụ thể.
- * Dùng CASL `ability.can(permission, 'App')` để kiểm tra.
+ * Chặn truy cập trực tiếp các trang yêu cầu đăng nhập hoặc quyền cụ thể, ví dụ `<PermissionGuard I="update" a="Court">`.
+ * Kiểm tra trên loại thực thể (không phải một bản ghi), nên nghĩa là "làm được với ít nhất một bản ghi":
+ * quy tắc có điều kiện (vd chỉ vài nhóm) vẫn cho qua.
  */
-export function PermissionGuard({ permission, scope = 'app', children }: PermissionGuardProps) {
-  const { ability, isAuthenticated, isLoading } = useAuth();
+export function PermissionGuard({ children, ...check }: PermissionGuardProps) {
+  const { isAuthenticated, isLoading } = useAuth();
+  const ability = useAppAbility();
 
   if (isLoading) {
     return <LoadingState />;
   }
 
-  // Kiểm tra theo tên chủ thể (không kèm id) thì CASL bỏ qua điều kiện `{ id }`, nên đúng khi có quyền trên bất kỳ nhóm nào.
-  const allowed: boolean =
-    scope === 'anyGroup'
-      ? ability.can(permission, GroupSubject as unknown as GroupSubjectObject)
-      : ability.can(permission, AppSubjects);
+  // `check` là một cặp hợp lệ của `AppAbilities`; TypeScript không tự nối `I` với `a` qua union nên ép về tham số của `can`.
+  const allowed: boolean = ability.can(...([check.I, check.a] as Parameters<typeof ability.can>));
+
   if (allowed) {
     return <>{children}</>;
   }
@@ -50,6 +50,7 @@ export function PermissionGuard({ permission, scope = 'app', children }: Permiss
             : 'Chức năng này chỉ dành cho quản trị viên đã đăng nhập. Thành viên vẫn có thể xem Thống kê & Lịch sử công khai.'}
         </CardDescription>
       </CardHeader>
+
       <CardContent className="flex flex-wrap gap-2">
         {!isAuthenticated && (
           <Button nativeButton={false} render={<Link href="/login" />} className="bg-[#0a6c44] text-white hover:bg-[#075334]">

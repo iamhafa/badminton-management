@@ -1,6 +1,6 @@
 'use client';
 
-import { useAuth, type AppAbility } from '@/auth';
+import { Can, useAppAbility, useAuth } from '@/auth';
 import RoleBadge from '@/components/common/RoleBadge';
 import { Button } from '@/components/ui/button';
 import {
@@ -20,7 +20,6 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useConnectionStore, type CloudStatus, type ConnectionState } from '@/stores/connection.store';
-import { Can } from '@casl/react';
 import { cn } from 'cn';
 import {
   BadgeCheck,
@@ -38,11 +37,16 @@ import {
   RefreshCw,
   ShieldCheck,
   UserCog,
-  UsersRound,
+  UserGroup,
 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+
+/** Thực thể của các mục trong nhóm "Cài đặt": hiện nhóm này khi sửa được ít nhất một loại. */
+const SETTINGS_SUBJECTS = ['MemberTitle', 'Group', 'Shuttlecock', 'Court'] as const;
+/** Thực thể của các mục trong nhóm "Quản trị". */
+const ADMINISTRATION_SUBJECTS = ['Role', 'Account'] as const;
 
 /**
  * Sidebar Menu Desktop (≥ 768px) xây dựng trên chuẩn shadcn Sidebar primitives.
@@ -53,17 +57,15 @@ import { usePathname } from 'next/navigation';
 export default function AppSidebar() {
   const pathname: string = usePathname();
   const { isMobile, setOpenMobile, toggleSidebar } = useSidebar();
-  const { user, profile, role, ability, isAuthenticated, isLoading: authLoading, signOut } = useAuth();
+  const { user, profile, role, isAuthenticated, isLoading: authLoading, signOut } = useAuth();
+  const ability = useAppAbility();
   const cloudStatus: CloudStatus = useConnectionStore((state: ConnectionState) => state.cloudStatus);
   const retryConnection: VoidFunction = useConnectionStore((state: ConnectionState) => state.retryConnection);
 
-  const hasAnySettingsPermission =
-    ability.can('group:manage', 'App') ||
-    ability.can('role:manage', 'App') ||
-    ability.can('court:manage', 'App') ||
-    ability.can('shuttlecock:manage', 'App');
-
-  const isAdminPermission: boolean = ability.can('role:manage', 'App');
+  const hasAnySettingsPermission: boolean = SETTINGS_SUBJECTS.some((subjectType) => ability.can('update', subjectType));
+  const hasAnyAdministrationPermission: boolean = ADMINISTRATION_SUBJECTS.some((subjectType) =>
+    ability.can('update', subjectType),
+  );
 
   const closeMobile = () => {
     if (isMobile) setOpenMobile(false);
@@ -175,7 +177,7 @@ export default function AppSidebar() {
                   <SidebarItemSkeleton widthClass="w-20" />
                 </SidebarMenuItem>
               ) : (
-                <Can<AppAbility> I="session:write" a="App">
+                <Can I="create" a="Session">
                   <SidebarMenuItem>
                     <SidebarMenuButton
                       render={<Link href="/calculator" />}
@@ -207,164 +209,121 @@ export default function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
 
-        {authLoading ? (
-          <>
-            <SidebarSeparator />
-            <SidebarGroup aria-busy="true" aria-label="Đang tải danh mục cài đặt">
-              <SidebarGroupLabel>Cài đặt</SidebarGroupLabel>
-              <SidebarGroupContent>
-                <SidebarMenu>
-                  <SidebarMenuItem>
-                    <SidebarItemSkeleton widthClass="w-24" />
-                  </SidebarMenuItem>
-                  <SidebarMenuItem>
-                    <SidebarItemSkeleton widthClass="w-16" />
-                  </SidebarMenuItem>
-                  <SidebarMenuItem>
-                    <SidebarItemSkeleton widthClass="w-28" />
-                  </SidebarMenuItem>
-                  <SidebarMenuItem>
-                    <SidebarItemSkeleton widthClass="w-20" />
-                  </SidebarMenuItem>
-                </SidebarMenu>
-              </SidebarGroupContent>
-            </SidebarGroup>
+        <>
+          {hasAnySettingsPermission && (
+            <>
+              <SidebarSeparator />
 
-            <SidebarSeparator />
-            <SidebarGroup aria-busy="true" aria-label="Đang tải danh mục quản trị">
-              <SidebarGroupLabel>Quản trị</SidebarGroupLabel>
-              <SidebarGroupContent>
-                <SidebarMenu>
-                  <SidebarMenuItem>
-                    <SidebarItemSkeleton widthClass="w-24" />
-                  </SidebarMenuItem>
-                  <SidebarMenuItem>
-                    <SidebarItemSkeleton widthClass="w-16" />
-                  </SidebarMenuItem>
-                </SidebarMenu>
-              </SidebarGroupContent>
-            </SidebarGroup>
-          </>
-        ) : (
-          <>
-            {hasAnySettingsPermission && (
-              <>
-                <SidebarSeparator />
+              {/* Nhóm Cài đặt: tách riêng từng mục kèm icon */}
+              <SidebarGroup>
+                <SidebarGroupLabel>Cài đặt</SidebarGroupLabel>
+                <SidebarGroupContent>
+                  <SidebarMenu>
+                    <Can I="update" a="MemberTitle">
+                      <SidebarMenuItem>
+                        <SidebarMenuButton
+                          render={<Link href="/settings/titles" />}
+                          isActive={pathname.startsWith('/settings/titles')}
+                          onClick={closeMobile}
+                          tooltip="Chức danh"
+                          className="data-active:bg-emerald-50 data-active:text-[#0a6c44] data-active:font-semibold"
+                        >
+                          <BadgeCheck />
+                          <span>Chức danh</span>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    </Can>
 
-                {/* Nhóm Cài đặt: tách riêng từng mục kèm icon */}
-                <SidebarGroup>
-                  <SidebarGroupLabel>Cài đặt</SidebarGroupLabel>
-                  <SidebarGroupContent>
-                    <SidebarMenu>
-                      <Can<AppAbility> I="role:manage" a="App">
-                        <SidebarMenuItem>
-                          <SidebarMenuButton
-                            render={<Link href="/settings/titles" />}
-                            isActive={pathname.startsWith('/settings/titles')}
-                            onClick={closeMobile}
-                            tooltip="Chức danh"
-                            className="data-active:bg-emerald-50 data-active:text-[#0a6c44] data-active:font-semibold"
-                          >
-                            <BadgeCheck />
-                            <span>Chức danh</span>
-                          </SidebarMenuButton>
-                        </SidebarMenuItem>
-                      </Can>
+                    <Can I="update" a="Group">
+                      <SidebarMenuItem>
+                        <SidebarMenuButton
+                          render={<Link href="/settings/groups" />}
+                          isActive={pathname.startsWith('/settings/groups')}
+                          onClick={closeMobile}
+                          tooltip="Nhóm chơi"
+                          className="data-active:bg-emerald-50 data-active:text-[#0a6c44] data-active:font-semibold"
+                        >
+                          <UserGroup /> Nhóm chơi
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    </Can>
 
-                      <Can<AppAbility> I="group:manage" a="App">
-                        <SidebarMenuItem>
-                          <SidebarMenuButton
-                            render={<Link href="/settings/groups" />}
-                            isActive={pathname.startsWith('/settings/groups')}
-                            onClick={closeMobile}
-                            tooltip="Nhóm chơi"
-                            className="data-active:bg-emerald-50 data-active:text-[#0a6c44] data-active:font-semibold"
-                          >
-                            <UsersRound />
-                            <span>Nhóm chơi</span>
-                          </SidebarMenuButton>
-                        </SidebarMenuItem>
-                      </Can>
+                    <Can I="update" a="Shuttlecock">
+                      <SidebarMenuItem>
+                        <SidebarMenuButton
+                          render={<Link href="/settings/shuttlecocks" />}
+                          isActive={pathname.startsWith('/settings/shuttlecocks')}
+                          onClick={closeMobile}
+                          tooltip="Quả cầu"
+                          className="data-active:bg-emerald-50 data-active:text-[#0a6c44] data-active:font-semibold"
+                        >
+                          <Feather />
+                          <span>Quả cầu</span>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    </Can>
 
-                      <Can<AppAbility> I="shuttlecock:manage" a="App">
-                        <SidebarMenuItem>
-                          <SidebarMenuButton
-                            render={<Link href="/settings/shuttlecocks" />}
-                            isActive={pathname.startsWith('/settings/shuttlecocks')}
-                            onClick={closeMobile}
-                            tooltip="Quả cầu"
-                            className="data-active:bg-emerald-50 data-active:text-[#0a6c44] data-active:font-semibold"
-                          >
-                            <Feather />
-                            <span>Quả cầu</span>
-                          </SidebarMenuButton>
-                        </SidebarMenuItem>
-                      </Can>
+                    <Can I="update" a="Court">
+                      <SidebarMenuItem>
+                        <SidebarMenuButton
+                          render={<Link href="/settings/courts" />}
+                          isActive={pathname.startsWith('/settings/courts')}
+                          onClick={closeMobile}
+                          tooltip="Sân chơi"
+                          className="data-active:bg-emerald-50 data-active:text-[#0a6c44] data-active:font-semibold"
+                        >
+                          <MapPin />
+                          <span>Sân chơi</span>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    </Can>
+                  </SidebarMenu>
+                </SidebarGroupContent>
+              </SidebarGroup>
+            </>
+          )}
 
-                      <Can<AppAbility> I="court:manage" a="App">
-                        <SidebarMenuItem>
-                          <SidebarMenuButton
-                            render={<Link href="/settings/courts" />}
-                            isActive={pathname.startsWith('/settings/courts')}
-                            onClick={closeMobile}
-                            tooltip="Sân chơi"
-                            className="data-active:bg-emerald-50 data-active:text-[#0a6c44] data-active:font-semibold"
-                          >
-                            <MapPin />
-                            <span>Sân chơi</span>
-                          </SidebarMenuButton>
-                        </SidebarMenuItem>
-                      </Can>
-                    </SidebarMenu>
-                  </SidebarGroupContent>
-                </SidebarGroup>
-              </>
-            )}
+          {hasAnyAdministrationPermission && (
+            <>
+              <SidebarSeparator />
 
-            {isAdminPermission && (
-              <>
-                <SidebarSeparator />
-
-                {/* Nhóm hệ thống */}
-                <SidebarGroup>
-                  <SidebarGroupLabel>Quản trị</SidebarGroupLabel>
-                  <SidebarGroupContent>
-                    <SidebarMenu>
-                      <Can<AppAbility> I="role:manage" a="App">
-                        <SidebarMenuItem>
-                          <SidebarMenuButton
-                            render={<Link href="/settings/roles" />}
-                            isActive={pathname.startsWith('/settings/roles')}
-                            onClick={closeMobile}
-                            tooltip="Phân quyền"
-                            className="data-active:bg-emerald-50 data-active:text-[#0a6c44] data-active:font-semibold"
-                          >
-                            <ShieldCheck />
-                            <span>Phân quyền</span>
-                          </SidebarMenuButton>
-                        </SidebarMenuItem>
-                      </Can>
-                      <Can<AppAbility> I="role:manage" a="App">
-                        <SidebarMenuItem>
-                          <SidebarMenuButton
-                            render={<Link href="/settings/accounts" />}
-                            isActive={pathname.startsWith('/settings/accounts')}
-                            onClick={closeMobile}
-                            tooltip="Tài khoản"
-                            className="data-active:bg-emerald-50 data-active:text-[#0a6c44] data-active:font-semibold"
-                          >
-                            <UserCog />
-                            <span>Tài khoản</span>
-                          </SidebarMenuButton>
-                        </SidebarMenuItem>
-                      </Can>
-                    </SidebarMenu>
-                  </SidebarGroupContent>
-                </SidebarGroup>
-              </>
-            )}
-          </>
-        )}
+              {/* Nhóm hệ thống */}
+              <SidebarGroup>
+                <SidebarGroupLabel>Quản trị</SidebarGroupLabel>
+                <SidebarGroupContent>
+                  <SidebarMenu>
+                    <Can I="update" a="Role">
+                      <SidebarMenuItem>
+                        <SidebarMenuButton
+                          render={<Link href="/settings/roles" />}
+                          isActive={pathname.startsWith('/settings/roles')}
+                          onClick={closeMobile}
+                          tooltip="Phân quyền"
+                          className="data-active:bg-emerald-50 data-active:text-[#0a6c44] data-active:font-semibold"
+                        >
+                          <ShieldCheck /> Phân quyền
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    </Can>
+                    <Can I="update" a="Account">
+                      <SidebarMenuItem>
+                        <SidebarMenuButton
+                          render={<Link href="/settings/accounts" />}
+                          isActive={pathname.startsWith('/settings/accounts')}
+                          onClick={closeMobile}
+                          tooltip="Tài khoản"
+                          className="data-active:bg-emerald-50 data-active:text-[#0a6c44] data-active:font-semibold"
+                        >
+                          <UserCog /> Tài khoản
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    </Can>
+                  </SidebarMenu>
+                </SidebarGroupContent>
+              </SidebarGroup>
+            </>
+          )}
+        </>
       </SidebarContent>
 
       {/* Footer: Tài khoản & Trạng thái cơ sở dữ liệu Cloud */}
@@ -411,7 +370,7 @@ export default function AppSidebar() {
                   <SidebarMenuButton
                     tooltip={`Đăng xuất (${profile?.display_name || user?.email || 'Admin'})`}
                     aria-label="Đăng xuất"
-                    onClick={() => void signOut()}
+                    onClick={signOut}
                     className="justify-center text-muted-foreground hover:text-destructive cursor-pointer"
                   >
                     <LogOut className="size-4" aria-hidden />

@@ -1,8 +1,8 @@
 'use client';
 
-import { useAuth } from '@/auth';
-import { GroupSubject } from '@/auth/casl/ability';
-import RoleBadge from '@/components/common/RoleBadge';
+import { asSession, useAppAbility } from '@/auth';
+import PlayerTag from '@/components/common/PlayerTag';
+import RoleBadge, { GuestBadge } from '@/components/common/RoleBadge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
@@ -11,7 +11,6 @@ import type { TSession, TSessionPlayer } from '@/types/session.type';
 import { formatDateTimeVN } from '@/utils/date.util';
 import { describePayable, formatVND } from '@/utils/format.util';
 import { countPlayers } from '@/utils/session.util';
-import { subject } from '@casl/ability';
 import { cn } from 'cn';
 import { isNull } from 'lodash';
 import {
@@ -20,7 +19,6 @@ import {
   CircleCheck,
   Droplet,
   Feather,
-  GlassWater,
   Grid2X2,
   LoaderCircle,
   MapPin,
@@ -65,15 +63,15 @@ export default function HistorySessionCard({
   onMarkAllPaid,
   onSetPrepayer,
 }: HistorySessionCardProps) {
-  const { ability } = useAuth();
+  const ability = useAppAbility();
   const females: TSessionPlayer[] = bill.session_players.filter((p) => p.gender === 'FEMALE');
   const males: TSessionPlayer[] = bill.session_players.filter((p) => p.gender === 'MALE');
   const { totalCount, maleCount, femaleCount } = countPlayers(bill.session_players);
   const summary: TPaymentSummary = getPaymentSummary(bill);
   // Quyền tính theo nhóm của buổi chơi (Admin và vai trò toàn hệ thống có quyền trên mọi nhóm).
-  const groupSubject = subject(GroupSubject, { id: bill.group_id ?? '' });
-  const canWriteSession: boolean = ability.can('session:write', groupSubject);
-  const canMarkPayment: boolean = canWriteSession || ability.can('payment:mark', groupSubject);
+  const session = asSession(bill);
+  const canWriteSession: boolean = ability.can('update', session);
+  const canMarkPayment: boolean = ability.can('markPaid', session);
   const paymentDisabled: boolean = !cloudOnline || !canMarkPayment;
   const prepayer: TSessionPlayer | null = prepayerOf(bill);
 
@@ -179,7 +177,7 @@ export default function HistorySessionCard({
 
             {(canMarkPayment || canWriteSession) && (
               <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
-                {canMarkPayment && !summary.settled ? (
+                {canMarkPayment && !summary.settled && (
                   <Button
                     variant="outline"
                     size="sm"
@@ -189,8 +187,6 @@ export default function HistorySessionCard({
                   >
                     <CheckCheck /> Đánh dấu tất cả đã thu
                   </Button>
-                ) : (
-                  <span />
                 )}
 
                 {canWriteSession && (
@@ -352,6 +348,8 @@ function PlayerColumn({ gender, players, bill, paymentDisabled, onSetPayment }: 
         {players.map((player: TSessionPlayer) => {
           const isPaid: boolean = !isNull(player.paid_method);
           const isPrepayer: boolean = player.player_id === bill.prepayer_id;
+          /** Buổi có tính tiền nước thì mỗi người có nhãn có / không nước. */
+          const showsWater: boolean = bill.water_fee > 0;
 
           return (
             <li key={player.player_id} className="flex items-center gap-2 px-2.5 py-2 text-sm">
@@ -368,40 +366,18 @@ function PlayerColumn({ gender, players, bill, paymentDisabled, onSetPayment }: 
                     className={isPaid ? 'opacity-75' : undefined}
                   />
                   {player.type === 'GUEST' && (
-                    <span
-                      className={cn(
-                        'text-xs',
-                        isPaid
-                          ? 'text-gray-500'
-                          : player.guest_source === 'FACEBOOK'
-                            ? 'font-semibold text-blue-600'
-                            : 'text-muted-foreground',
-                      )}
-                    >
-                      {player.guest_source === 'FACEBOOK' ? 'Vãng lai FB' : 'Vãng lai'}
-                    </span>
+                    <GuestBadge source={player.guest_source} className={isPaid ? 'opacity-75' : undefined} />
                   )}
                 </div>
-                {(isPrepayer || player.water_credit > 0) && (
+                {(isPrepayer || player.water_credit > 0 || showsWater) && (
                   <div className="flex flex-wrap items-center gap-1">
-                    {isPrepayer && (
-                      <span className="flex shrink-0 items-center gap-0.5 rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-800">
-                        <Wallet className="size-3" aria-hidden />
-                        Đã trả trước
-                      </span>
-                    )}
+                    {isPrepayer && <PlayerTag kind="prepaid" />}
                     {player.water_credit > 0 && (
-                      <span
-                        title={`Ứng tiền nước ${formatVND(player.water_credit)}`}
-                        className="flex shrink-0 items-center gap-0.5 rounded border border-sky-200 bg-sky-50 px-1.5 py-0.5 text-[11px] font-semibold text-sky-800"
-                      >
-                        <GlassWater className="size-3" aria-hidden />
-                        Ứng tiền nước
-                      </span>
+                      <PlayerTag kind="water-credit" title={`Ứng tiền nước ${formatVND(player.water_credit)}`} />
                     )}
+                    {showsWater && <PlayerTag kind={player.drinks_water ? 'drinks-water' : 'no-water'} />}
                   </div>
                 )}
-                {!player.drinks_water && bill.water_fee > 0 && <span className="text-xs text-muted-foreground">không nước</span>}
                 {isPaid && player.paid_at && (
                   <span className="text-[11px] leading-tight text-gray-500">{formatPaidAt(player.paid_at)}</span>
                 )}

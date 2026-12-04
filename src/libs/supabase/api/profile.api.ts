@@ -10,13 +10,13 @@ export type TMembershipWithTitlePermissions = {
   title_permissions: PermissionKey[];
 };
 
-const PROFILE_SELECT = '*, roles(*, role_permissions(permission_key))';
-
 /** Hồ sơ tài khoản đăng nhập: bảng `profiles` join `roles` (+ `role_permissions`), và liên kết `members.profile_id`. */
 export class ProfileApi extends SupabaseClientApi {
+  private static readonly PROFILE_SELECT = '*, roles(*, role_permissions(permission_key))';
+
   /** Lấy hồ sơ, vai trò và quyền của tài khoản đang đăng nhập theo `auth.uid()`. */
   static async fetchByUserId(userId: string): Promise<TProfileWithRole | null> {
-    const { data, error } = await this.database.from('profiles').select(PROFILE_SELECT).eq('id', userId).maybeSingle();
+    const { data, error } = await this.database.from('profiles').select(this.PROFILE_SELECT).eq('id', userId).maybeSingle();
 
     if (error) throw error;
     return data as TProfileWithRole | null;
@@ -24,7 +24,10 @@ export class ProfileApi extends SupabaseClientApi {
 
   /** Lấy mọi tài khoản kèm vai trò, theo thứ tự tạo. RLS chỉ trả đủ danh sách cho người có quyền `role:manage`. */
   static async fetchAll(): Promise<TProfileWithRole[]> {
-    const { data, error } = await this.database.from('profiles').select(PROFILE_SELECT).order('created_at', { ascending: true });
+    const { data, error } = await this.database
+      .from('profiles')
+      .select(this.PROFILE_SELECT)
+      .order('created_at', { ascending: true });
     if (error) throw error;
     return data as TProfileWithRole[];
   }

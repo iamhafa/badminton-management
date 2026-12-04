@@ -6,5 +6,5 @@ export type TProfile = Tables<'profiles'>;
 
 /** Hồ sơ tài khoản kèm thông tin vai trò và quyền từ `role_permissions`. */
 export type TProfileWithRole = TProfile & {
-  roles: TRole | null;
+  roles?: TRole;
 };

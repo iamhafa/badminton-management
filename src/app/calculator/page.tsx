@@ -1,6 +1,6 @@
 'use client';
 
-import { GroupSubject, useAuth } from '@/auth';
+import { asSession, useAppAbility } from '@/auth';
 import LoadingState from '@/components/common/LoadingState';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { toast } from '@/components/ui/toast';
@@ -16,7 +16,6 @@ import type { TParticipant } from '@/types/player.type';
 import type { TSessionDraft, TSessionInput } from '@/types/session.type';
 import { errorMessage } from '@/utils/error.util';
 import { formatVND } from '@/utils/format.util';
-import { subject } from '@casl/ability';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { isEmpty } from 'lodash';
@@ -33,11 +32,12 @@ export default function CalculatorPage() {
   const hydrated: boolean = useIsClient();
   const cloudOnline: boolean = useConnectionStore((state: ConnectionState) => state.cloudStatus === 'online');
 
-  const { ability, isAdmin } = useAuth();
+  const ability = useAppAbility();
+  const canCreateGroup: boolean = ability.can('create', 'Group');
   const { data: allGroups, isPending: loadingGroups } = useQueryGroups();
-  // Chỉ liệt kê nhóm mà tài khoản có `session:write` (Admin thấy mọi nhóm).
+  // Chỉ liệt kê nhóm mà tài khoản tạo được buổi chơi (Admin thấy mọi nhóm).
   const groups: TGroup[] = useMemo(
-    () => allGroups.filter((g: TGroup) => ability.can('session:write', subject(GroupSubject, { id: g.id }))),
+    () => allGroups.filter((g: TGroup) => ability.can('create', asSession({ group_id: g.id }))),
     [allGroups, ability],
   );
   const { data: courts, isPending: loadingCourts } = useQueryCourts();
@@ -168,12 +168,12 @@ export default function CalculatorPage() {
         <CardHeader>
           <CardTitle>Chưa có nhóm nào để tính tiền</CardTitle>
           <CardDescription>
-            {isAdmin
+            {canCreateGroup
               ? 'Chưa có nhóm nào. Tạo nhóm ở Cài đặt để bắt đầu tính tiền.'
               : 'Tài khoản của bạn chưa có quyền tạo buổi chơi trong nhóm nào. Liên hệ Trưởng nhóm để được cấp quyền.'}
           </CardDescription>
         </CardHeader>
-        {isAdmin && (
+        {canCreateGroup && (
           <CardContent>
             <Link href="/settings/groups" className="text-sm font-semibold text-[#059669] underline">
               Đến Cài đặt nhóm

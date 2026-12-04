@@ -17,8 +17,8 @@ interface SettingsAccountRowProps {
   lockReason: string | null;
   disabled: boolean;
   onEdit: () => void;
-  /** Chỉ Admin liên kết/gỡ liên kết được; không phải Admin thì chỉ xem. */
-  isAdmin: boolean;
+  /** Được liên kết/gỡ liên kết thành viên (chỉ Admin); không được thì chỉ xem. */
+  canLinkMembers: boolean;
   /** Nhóm, để hiện tên nhóm của từng liên kết. */
   groups: TGroup[];
   /** Các liên kết hiện có của tài khoản này. */
@@ -37,7 +37,7 @@ export default function SettingsAccountRow({
   lockReason,
   disabled,
   onEdit,
-  isAdmin,
+  canLinkMembers,
   groups,
   memberships,
   onLink,
@@ -46,7 +46,7 @@ export default function SettingsAccountRow({
   const role = profile.roles;
   const actions = [
     ...(lockReason ? [] : [{ key: 'role', label: 'Đổi vai trò', icon: UserCog, onSelect: onEdit }]),
-    ...(isAdmin ? [{ key: 'link', label: 'Liên kết thành viên', icon: Link2, onSelect: onLink }] : []),
+    ...(canLinkMembers ? [{ key: 'link', label: 'Liên kết thành viên', icon: Link2, onSelect: onLink }] : []),
   ];
 
   return (
@@ -68,13 +68,13 @@ export default function SettingsAccountRow({
                     key={m.member.id}
                     className={cn(
                       'flex max-w-full min-w-0 items-center gap-1 rounded-full bg-gray-100 py-0.5 pl-2.5 text-xs text-gray-800',
-                      !isAdmin && 'pr-2.5',
+                      !canLinkMembers && 'pr-2.5',
                     )}
                   >
                     <span className="wrap-anywhere">
                       {groups.find((g: TGroup) => g.id === m.group_id)?.name ?? 'Nhóm'} · {m.member.name}
                     </span>
-                    {isAdmin && (
+                    {canLinkMembers && (
                       <Button
                         type="button"
                         variant="ghost"

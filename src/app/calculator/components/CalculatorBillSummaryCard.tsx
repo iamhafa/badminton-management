@@ -1,6 +1,7 @@
 'use client';
 
-import RoleBadge from '@/components/common/RoleBadge';
+import PlayerTag from '@/components/common/PlayerTag';
+import RoleBadge, { GuestBadge } from '@/components/common/RoleBadge';
 import { Button } from '@/components/ui/button';
 import type { TSessionDraft } from '@/types/session.type';
 import { buildSessionTitle } from '@/utils/date.util';
@@ -8,7 +9,7 @@ import { describePayable, formatVND } from '@/utils/format.util';
 import { countPlayers, sumRoundedPayable } from '@/utils/session.util';
 import { cn } from 'cn';
 import { isUndefined, partition } from 'lodash';
-import { CalendarDays, Clock, GlassWater, LoaderCircle, MapPin, Save, UserPlus, UsersRound, Wallet } from 'lucide-react';
+import { CalendarDays, Clock, LoaderCircle, MapPin, Save, UserPlus, UsersRound, Wallet } from 'lucide-react';
 import { useBoolean } from 'usehooks-ts';
 
 type TSessionPlayerDraft = TSessionDraft['session_players'][number];
@@ -255,17 +256,15 @@ export default function CalculatorBillSummaryCard({
   );
 }
 
-const TAG_CLASS = 'flex shrink-0 items-center gap-0.5 rounded border px-1.5 py-0.5 text-[11px] font-semibold';
-
 /**
- * 1 dòng người chơi. Dòng 1: tên + vai trò + giới tính, bên phải là số tiền.
- * Dòng 2 (nếu có): các nhãn còn lại, trải hết chiều rộng. Vãng lai có nền cam nhạt và vạch cam bên trái.
+ * 1 dòng người chơi. Dòng 1: tên + vai trò (hoặc huy hiệu vãng lai) + giới tính, bên phải là số tiền.
+ * Dòng 2 (nếu có): các nhãn còn lại, trải hết chiều rộng. Vãng lai có huy hiệu ở dòng 1, nền cam nhạt và vạch cam bên trái.
  */
 function PlayerRow({ player: p, bill }: { player: TSessionPlayerDraft; bill: TSessionDraft }) {
   const isPrepayer: boolean = p.player_id === bill.prepayer_id;
   const isGuest: boolean = p.type === 'GUEST';
   const noWater: boolean = !p.drinks_water && bill.water_fee > 0;
-  const hasExtraTags: boolean = isGuest || noWater || isPrepayer || p.water_credit > 0;
+  const hasExtraTags: boolean = noWater || isPrepayer || p.water_credit > 0;
 
   return (
     <li
@@ -274,10 +273,11 @@ function PlayerRow({ player: p, bill }: { player: TSessionPlayerDraft; bill: TSe
         isGuest ? 'rounded-lg border-l-[3px] border-[#fb923c] bg-[#fff7ed] py-2 pr-2 pl-2.5' : 'py-2',
       )}
     >
-      {/* Dòng 1: tên + vai trò + giới tính */}
+      {/* Dòng 1: tên + vai trò + vãng lai + giới tính */}
       <div className="col-start-1 row-start-1 flex min-w-0 flex-wrap items-center gap-1">
         <span className="min-w-0 font-semibold wrap-break-word text-gray-900">{p.name}</span>
         <RoleBadge name={p.role} color={p.role_color} icon={p.role_icon} />
+        {isGuest && <GuestBadge source={p.guest_source} />}
         <span
           className={cn(
             'shrink-0 rounded px-1.5 py-0.5 text-[11px] font-bold',
@@ -307,31 +307,9 @@ function PlayerRow({ player: p, bill }: { player: TSessionPlayerDraft; bill: TSe
       {/* Dòng 2: các nhãn còn lại */}
       {hasExtraTags && (
         <div className="col-span-2 row-start-2 flex flex-wrap items-center gap-1">
-          {isPrepayer && (
-            <span className={cn(TAG_CLASS, 'border-emerald-200 bg-emerald-50 text-emerald-800')}>
-              <Wallet className="size-3" aria-hidden />
-              Đã trả trước
-            </span>
-          )}
-          {p.water_credit > 0 && (
-            <span className={cn(TAG_CLASS, 'border-sky-200 bg-sky-50 text-sky-800')}>
-              <GlassWater className="size-3" aria-hidden />
-              Ứng tiền nước
-            </span>
-          )}
-          {isGuest && (
-            <span
-              className={cn(
-                TAG_CLASS,
-                p.guest_source === 'FACEBOOK'
-                  ? 'border-blue-200 bg-blue-50 text-[#1877f2]'
-                  : 'border-[#fed7aa] bg-white text-[#9a3412]',
-              )}
-            >
-              {p.guest_source === 'FACEBOOK' ? 'Tuyển FB' : 'Bạn bè'}
-            </span>
-          )}
-          {noWater && <span className={cn(TAG_CLASS, 'border-gray-200 bg-gray-100 text-gray-600')}>K.nước</span>}
+          {isPrepayer && <PlayerTag kind="prepaid" />}
+          {p.water_credit > 0 && <PlayerTag kind="water-credit" title={`Ứng tiền nước ${formatVND(p.water_credit)}`} />}
+          {noWater && <PlayerTag kind="no-water" />}
         </div>
       )}
     </li>

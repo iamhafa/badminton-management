@@ -1,9 +1,23 @@
 import { Badge } from '@/components/ui/badge';
+import type { Gender, GuestSource } from '@/types/player.type';
 import { ROLE_COLORS, type RoleColor, type RoleIcon } from '@/types/role.type';
-import type { Gender } from '@/types/player.type';
 import { cn } from 'cn';
 import { isUndefined } from 'lodash';
-import { Award, Crown, Feather, Shield, Star, UserRoundCog, Users, Wallet, Wrench, type LucideIcon } from 'lucide-react';
+import {
+  Award,
+  Crown,
+  Feather,
+  Handshake,
+  Megaphone,
+  Shield,
+  Star,
+  UserPen,
+  Users,
+  UserShield,
+  Wallet,
+  Wrench,
+  type LucideIcon,
+} from 'lucide-react';
 
 export const ROLE_ICON_MAP: Record<RoleIcon, LucideIcon> = {
   crown: Crown,
@@ -14,7 +28,8 @@ export const ROLE_ICON_MAP: Record<RoleIcon, LucideIcon> = {
   feather: Feather,
   wrench: Wrench,
   users: Users,
-  'user-round-cog': UserRoundCog,
+  secretary: UserPen,
+  'user-shield': UserShield,
 };
 
 export interface RoleBadgeProps {
@@ -67,6 +82,26 @@ export function GenderTag({ gender, className }: { gender: Gender; className?: s
       )}
     >
       {gender === 'FEMALE' ? 'Nữ' : 'Nam'}
+    </Badge>
+  );
+}
+
+/** Huy hiệu người chơi vãng lai, cùng kiểu với `RoleBadge`: "Vãng lai" (bạn bè) hoặc "Vãng lai FB" (tuyển qua Facebook). */
+export function GuestBadge({ source, className }: { source: GuestSource | null; className?: string }) {
+  const fromFacebook: boolean = source === 'FACEBOOK';
+  const Icon: LucideIcon = fromFacebook ? Megaphone : Handshake;
+
+  return (
+    <Badge
+      title={fromFacebook ? 'Vãng lai, tuyển qua Facebook' : 'Vãng lai, bạn bè giới thiệu'}
+      className={cn(
+        'shrink-0 border-transparent',
+        fromFacebook ? 'bg-blue-100 text-[#1877f2]' : 'bg-orange-100 text-orange-800',
+        className,
+      )}
+    >
+      <Icon aria-hidden />
+      {fromFacebook ? 'Vãng lai FB' : 'Vãng lai'}
     </Badge>
   );
 }

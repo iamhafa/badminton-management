@@ -1,5 +1,5 @@
 'use client';
-import { useAuth } from '@/auth';
+import { asAccount, asRole, useAppAbility, useAuth } from '@/auth';
 import { toast } from '@/components/ui/toast';
 import { useQueryGroups } from '@/hook/use-query-group';
 import { useMutateLinkMember, useMutateUpdateProfileRole, useQueryMemberships, useQueryProfiles } from '@/hook/use-query-profile';
@@ -17,8 +17,10 @@ import { filterUnlinkedMembers, hasDuplicateLink } from '../utils/link.util';
 /** State và thao tác của trang Tài khoản. `page.tsx` chỉ lo hiển thị. */
 export function useAccountsPage() {
   const cloudOnline: boolean = useConnectionStore((state: ConnectionState) => state.cloudStatus === 'online');
-  const { user, role: myRole } = useAuth();
-  const isAdmin: boolean = Boolean(myRole?.is_admin);
+  const { user } = useAuth();
+  const ability = useAppAbility();
+  /** Liên kết tài khoản với thành viên (`members.profile_id`): chỉ Admin có quy tắc này. */
+  const canLinkMembers: boolean = ability.can('update', 'Member', 'profile_id');
   const { data: profiles, isPending: loadingProfiles, error: profilesError } = useQueryProfiles();
   const { data: roles, isPending: loadingRoles } = useQueryRoles();
   const { data: groups, isPending: loadingGroups } = useQueryGroups();
@@ -34,7 +36,7 @@ export function useAccountsPage() {
   const disabled: boolean = !cloudOnline;
 
   /** Vai trò được phép gán: chỉ quản trị viên mới thấy và gán được vai trò Quản trị viên. */
-  const assignableRoles: TRole[] = useMemo(() => (isAdmin ? roles : roles.filter((r: TRole) => !r.is_admin)), [roles, isAdmin]);
+  const assignableRoles: TRole[] = useMemo(() => roles.filter((r: TRole) => ability.can('assign', asRole(r))), [roles, ability]);
 
   function openEditing(id: string): void {
     setLinkingId(null);
@@ -49,11 +51,16 @@ export function useAccountsPage() {
     setLinkingId(null);
   }
 
-  /** Lý do không đổi được vai trò của tài khoản này, null nếu đổi được. Khớp các chốt chặn ở database. */
+  /**
+   * Lý do không đổi được vai trò của tài khoản này, null nếu đổi được.
+   * Lấy từ quy tắc `cannot(...).because(...)` của ability (khớp các chốt chặn ở database).
+   */
   function lockReason(profile: TProfileWithRole): string | null {
-    if (profile.id === user?.id) return 'Bạn không thể tự đổi vai trò của chính mình.';
-    if (profile.roles?.is_admin && !isAdmin) return 'Chỉ quản trị viên mới đổi được vai trò của quản trị viên.';
-    return null;
+    const account = asAccount(profile);
+    if (ability.can('update', account, 'role_id')) return null;
+
+    const forbiddingRule = ability.relevantRuleFor('update', account, 'role_id');
+    return forbiddingRule?.reason ?? 'Bạn không có quyền đổi vai trò của tài khoản này.';
   }
 
   /** Mọi thành viên của mọi nhóm, dùng để kiểm tra trùng và liệt kê thành viên chưa liên kết. */
@@ -77,7 +84,7 @@ export function useAccountsPage() {
 
   /** Trả về thông báo lỗi để hiện trong form, hoặc null nếu liên kết thành công. Chỉ Admin. */
   async function handleLink(profile: TProfileWithRole, groupId: string, memberId: string): Promise<string | null> {
-    if (!isAdmin) return 'Chỉ quản trị viên mới được liên kết tài khoản.';
+    if (!canLinkMembers) return 'Chỉ quản trị viên mới được liên kết tài khoản.';
     if (hasDuplicateLink(allMembers, groupId, profile.id)) {
       return 'Tài khoản này đã liên kết với một thành viên khác trong nhóm này.';
     }
@@ -93,7 +100,7 @@ export function useAccountsPage() {
 
   /** Gỡ liên kết của một thành viên. Chỉ Admin. */
   async function handleUnlink(profile: TProfileWithRole, memberId: string): Promise<void> {
-    if (!isAdmin) return;
+    if (!canLinkMembers) return;
     try {
       await linkMember({ memberId, profileId: null });
       toast.add({ type: 'success', title: `Đã gỡ liên kết của ${profile.email}` });
@@ -129,7 +136,7 @@ export function useAccountsPage() {
     closeForm,
     lockReason,
     handleSaveRole,
-    isAdmin,
+    canLinkMembers,
     groups,
     membershipsByProfile,
     unlinkedMembersOf,

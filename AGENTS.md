@@ -35,10 +35,10 @@ src/
 │       ├── shuttlecocks/                   # components/, hook/, schema/, layout.tsx, page.tsx
 │       └── titles/                         # "Chức danh" (member titles): components/, hook/, schema/, utils/, layout.tsx, page.tsx
 │
-├── auth/                                   # Auth & CASL RBAC module (casl/, guard/, hook/, provider/, index.ts); CASL has two subjects: 'App' and 'Group'
+├── auth/                                   # Auth & CASL RBAC module (casl/, guard/, hook/, provider/, index.ts); CASL actions are verbs, subjects are entities (Group, Session, Court...)
 │
 ├── components/                             # Cross-route shared UI
-│   ├── common/                             # ConfirmDialog, LoadingState, ReloadButton, RoleBadge (+ GenderTag; renders member titles and roles)
+│   ├── common/                             # ConfirmDialog, LoadingState, ReloadButton, RoleBadge (+ GenderTag, GuestBadge: who the player is), PlayerTag (status under the name: prepaid, water)
 │   ├── form/                               # MoneyInput, FieldError
 │   ├── layout/                             # AppShell, AppSidebar, HeaderLayout
 │   ├── provider/                           # QueryProvider (QueryClient + online/offline listener)
@@ -110,7 +110,8 @@ src/
 10. **Routing & redirects** (in `next.config.ts`):
     - `/` -> `/statistic` (permanent 308), `/settings` -> `/settings/groups` (temporary 307).
     - Routes: `/statistic` (default page), `/calculator`, `/history`, `/login`, `/settings/groups`, `/settings/groups/[id]`, `/settings/titles` (Chức danh), `/settings/roles` (Phân quyền), `/settings/accounts`, `/settings/courts`, `/settings/shuttlecocks`.
-    - Route access uses `PermissionGuard` in each `layout.tsx`. It checks `ability.can(permission, 'App')` by default; `scope="anyGroup"` lets the user in when they hold the permission on at least one group (or system-wide). Group-scoped actions check `ability.can(permission, subject('Group', { id }))`.
+    - Permissions follow the CASL guide: actions are verbs (`manage`, `create`, `update`, `delete`, `markPaid`, `assign`), subjects are entities (`Group`, `Session`, `Court`, `Shuttlecock`, `Role`, `MemberTitle`, `Account`, `Member`, `all`), and `AppAbilities` lists the valid pairs. Permission keys are translated to rules only in `defineAbilityFor` (`src/auth/casl/ability.ts`); keep it in line with RLS and the guard triggers. Do not check `isAdmin` in screens: express it as a rule.
+    - Route access uses `PermissionGuard` in each `layout.tsx` with a subject type, e.g. `<PermissionGuard I="update" a="Group">` ("on at least one group"). Checks on one record use `ability.can('update', asGroup(group))` / `ability.can('markPaid', asSession(bill))`; never pass a plain object. Read the ability with `useAppAbility()` and use the typed `Can` from `@/auth` in JSX.
     - `typedRoutes` is on: `href` and `router.push()` only accept existing routes.
 
 ## 3. Code Standards & Verification

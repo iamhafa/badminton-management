@@ -28,7 +28,7 @@ src/
 │   │   ├── utils/calculate-bill.util.ts         # Pure bill math: calculateBill, rounding, female cap split
 │   │   ├── utils/title-snapshot.util.ts         # Chức danh -> snapshot role / role_color / role_icon của session_players
 │   │   ├── schema/guest.schema.ts          # Guest form schema
-│   │   ├── layout.tsx                      # PermissionGuard ('session:write', scope="anyGroup")
+│   │   ├── layout.tsx                      # PermissionGuard (create Session)
 │   │   └── page.tsx
 │   │
 │   ├── history/                            # /history (saved sessions)
@@ -60,7 +60,7 @@ src/
 │   └── settings/                           # /settings/*
 │       ├── layout.tsx                      # Settings container layout
 │       ├── groups/                         # /settings/groups and /settings/groups/[id]
-│       │   ├── layout.tsx                  # PermissionGuard ('group:manage', scope="anyGroup")
+│       │   ├── layout.tsx                  # PermissionGuard (update Group)
 │       │   ├── page.tsx                    # Group summary list + create group
 │       │   ├── [id]/page.tsx               # Group detail: edit settings, delete, manage members
 │       │   ├── hook/                       # use-groups-page, use-group-detail-page
@@ -68,47 +68,48 @@ src/
 │       │   ├── utils/                      # draft.util.ts, delete-group.util.ts
 │       │   └── schema/                     # group.schema.ts, member.schema.ts (title_id)
 │       ├── titles/                         # /settings/titles ("Chức danh": member_titles + title_permissions)
-│       │   ├── layout.tsx                  # PermissionGuard ('role:manage')
+│       │   ├── layout.tsx                  # PermissionGuard (update MemberTitle)
 │       │   ├── page.tsx
 │       │   ├── hook/use-titles-page.ts
 │       │   ├── components/                 # SettingsTitleRow, SettingsTitleForm
 │       │   ├── utils/draft.util.ts
 │       │   └── schema/title.schema.ts
 │       ├── roles/                          # /settings/roles ("Phân quyền": vai trò hệ thống + role_permissions)
-│       │   ├── layout.tsx                  # PermissionGuard ('role:manage')
+│       │   ├── layout.tsx                  # PermissionGuard (update Role)
 │       │   ├── page.tsx
 │       │   ├── hook/use-role-page.ts
 │       │   ├── components/                 # SettingsRoleRow, SettingsRoleForm
 │       │   ├── utils/draft.util.ts
 │       │   └── schema/role.schema.ts
 │       ├── accounts/                       # /settings/accounts (tài khoản: đổi vai trò hệ thống, liên kết thành viên)
-│       │   ├── layout.tsx                  # PermissionGuard ('role:manage')
+│       │   ├── layout.tsx                  # PermissionGuard (update Account)
 │       │   ├── page.tsx
 │       │   ├── hook/use-account-page.ts
 │       │   ├── components/                 # SettingsAccountRow, SettingsAccountRoleForm, SettingsAccountLinkForm
 │       │   └── utils/link.util.ts          # hasDuplicateLink, lọc thành viên chưa liên kết
 │       ├── courts/                         # /settings/courts
-│       │   ├── layout.tsx                  # PermissionGuard ('court:manage')
+│       │   ├── layout.tsx                  # PermissionGuard (update Court)
 │       │   ├── page.tsx
 │       │   ├── hook/use-courts-page.ts
 │       │   ├── components/                 # SettingsCourtRow, SettingsCourtForm
 │       │   └── schema/court.schema.ts
 │       └── shuttlecocks/                   # /settings/shuttlecocks
-│           ├── layout.tsx                  # PermissionGuard ('shuttlecock:manage')
+│           ├── layout.tsx                  # PermissionGuard (update Shuttlecock)
 │           ├── page.tsx
 │           ├── hook/use-shuttlecocks-page.ts
 │           ├── components/                 # SettingsShuttlecockRow, SettingsShuttlecockForm
 │           └── schema/shuttlecock.schema.ts
 │
 ├── auth/                                   # Auth & CASL RBAC
-│   ├── casl/ability.ts                     # AppAbility, buildAbility({ isAdmin, rolePermissionKeys, memberships }), subjects 'App' / 'Group'
-│   ├── guard/PermissionGuard.tsx           # Route/page permission guard (scope 'app' | 'anyGroup')
-│   ├── hook/use-auth.ts                    # useAuth()
+│   ├── casl/ability.ts                     # AppAbilities, defineAbilityFor(...), asGroup / asSession / asRole / asAccount
+│   ├── casl/react.ts                       # 'use client': typed <Can>, useAppAbility()
+│   ├── guard/PermissionGuard.tsx           # Route/page permission guard (<PermissionGuard I="update" a="Court">)
+│   ├── hook/use-auth.ts                    # useAuth(): login state, profile, role (no ability)
 │   ├── provider/AuthProvider.tsx           # Supabase session + profile/role + memberships + CASL AbilityProvider
 │   └── index.ts
 │
 ├── components/                             # Cross-route reusable UI
-│   ├── common/                             # ConfirmDialog, LoadingState, ReloadButton, RoleBadge (+ GenderTag)
+│   ├── common/                             # ConfirmDialog, LoadingState, ReloadButton, RoleBadge (+ GenderTag, GuestBadge), PlayerTag
 │   ├── form/                               # MoneyInput, FieldError
 │   ├── layout/                             # AppShell, AppSidebar, HeaderLayout
 │   ├── provider/QueryProvider.tsx          # QueryClient + browser online/offline listener
@@ -249,6 +250,7 @@ Supabase (Postgres, REST via PostgREST)
 ## 6. Data Model, Forms & Schemas
 
 - The database schema lives in `supabase/migrations/` and is developed against the local Supabase stack (`npx supabase start`); `src/libs/supabase/types/database.type.ts` is generated from it with `pnpm db:types:local`. Every table has `created_at` / `updated_at` (trigger `set_updated_at` keeps `updated_at` current). Tables: `courts`, `shuttlecocks`, `groups`, `members`, `sessions`, `session_players`, `profiles`, `roles`, `member_titles`, `title_permissions`, `role_permissions`; `check` constraints for enum columns; rpc functions `save_session`, `save_group`, `set_default_shuttlecock`. Every table is publicly readable; writes go through the RLS policies described in 6.2.
+
 ### 6.1. Titles, system roles and permissions
 
 Two separate concepts, never mixed:
@@ -284,13 +286,42 @@ Two separate concepts, never mixed:
 
 ### 6.4. CASL model (client)
 
-- `buildAbility({ isAdmin, rolePermissionKeys, memberships })` in `src/auth/casl/ability.ts` has two subjects:
-  - `'App'`: for global checks. Admin gets every key. Other accounts get each key of their system role.
-  - `'Group'`: for per-group checks, written as `subject('Group', { id })`. Admin gets every key with no condition. A key of the system role is granted on every group (no condition). Each membership adds the title's keys with condition `{ id: groupId }`.
-- Accounts with no role and no membership get an empty ability. The ability mirrors `has_permission` / `has_group_permission`; the database stays the real enforcement.
-- `AuthProvider` loads the profile with its role and `role_permissions` (`ProfileApi.fetchByUserId`) and the account's memberships with title permissions (`ProfileApi.fetchMembershipsByUserId`), then builds the ability.
-- `PermissionGuard` takes `permission` and `scope`. `scope="app"` (default) checks `ability.can(permission, 'App')`. `scope="anyGroup"` checks the `'Group'` subject without an id, so CASL ignores the `{ id }` condition and the check passes if the permission exists on at least one group. It is used for `/calculator` (`session:write`) and `/settings/groups` (`group:manage`). The `/settings/titles`, `/settings/roles` and `/settings/accounts` pages require `role:manage` on `'App'`; courts and shuttlecocks use their own keys.
-- Inside a page, actions on one group use `ability.can(key, subject('Group', { id }))`: group edit/delete and members (`group:manage`), calculator group list and saving (`session:write`), History payment marks (`payment:mark` or `session:write`), deleting a session and editing the prepayer (`session:write`) on the session's `group_id`. Creating a group is shown only when `isAdmin`.
+The ability follows the CASL guide: **actions are verbs, subjects are domain entities, conditions use real columns**. Permission keys (`PERMISSION_CATALOG`) are storage only; they are translated to rules in one place, `defineAbilityFor` in `src/auth/casl/ability.ts`.
+
+- `AppAbilities` lists the **valid (action, subject) pairs** ("Safer permissions inference" in the CASL TypeScript guide), so a wrong pair does not compile in `ability.can`, `can`/`cannot`, `<Can>` or `PermissionGuard`:
+
+  | Subject | Actions | Instance type (conditions) | Fields |
+  |---|---|---|---|
+  | `all` | `manage` | | |
+  | `Court`, `Shuttlecock`, `MemberTitle` | `manage`, `create`, `update`, `delete` | | |
+  | `Role` | same + `assign` (give this role to an account) | `RoleSubject` = `{ id, is_admin }`, `asRole` | |
+  | `Account` | `manage`, `update` | `AccountSubject` = `{ id, is_admin }` (holds the admin role), `asAccount` | `role_id` |
+  | `Member` | `manage`, `update` | | `profile_id` (account link) |
+  | `Group` | `manage`, `create`, `update`, `delete` | `GroupSubject` = `{ id }`, `asGroup` | |
+  | `Session` | same + `markPaid` | `SessionSubject` = `{ group_id }`, `asSession` | |
+
+  `manage` and `all` are CASL keywords (any action, any subject).
+- Key to rule mapping (must match RLS):
+
+  | Source                                       | Rule                                                                              |
+  | -------------------------------------------- | --------------------------------------------------------------------------------- |
+  | `roles.is_admin`                             | `can('manage', 'all')` (only Admin can `create Group` and link accounts)          |
+  | `court:manage` / `shuttlecock:manage` (role) | `can('manage', 'Court')` / `can('manage', 'Shuttlecock')`                         |
+  | `role:manage` (role)                         | `can('manage', ['Role', 'MemberTitle'])`, `can('update', 'Account', ['role_id'])`, then `cannot('assign', 'Role', { is_admin: true })` and `cannot('update', 'Account', ['role_id'], { is_admin: true })` with `.because(...)` |
+  | signed-in account (also Admin)               | `cannot('update', 'Account', ['role_id'], { id: userId }).because(...)` (no changing your own role) |
+  | account link (`members.profile_id`)          | no rule except Admin's `manage all`: `ability.can('update', 'Member', 'profile_id')` |
+  | `group:manage`                               | `can(['update', 'delete'], 'Group', { id: { $in: groupIds } })`                   |
+  | `session:write`                              | `can('manage', 'Session', { group_id: { $in: groupIds } })` (includes `markPaid`) |
+  | `payment:mark`                               | `can('markPaid', 'Session', { group_id: { $in: groupIds } })`                     |
+
+  For the three group keys, a key held by the system role gives the rule with **no condition** (every group, also sessions with `group_id = null`); a key held through titles gives the condition with the linked groups that carry it. No group means no rule.
+
+- Checking a **subject type** (`ability.can('update', 'Group')`) asks "can I do this on at least one Group", so conditional rules pass. Checking an **instance** asks about that record. Instances are built with `asGroup(group)` / `asSession(session)` (`subject()` from CASL on a copy of the needed fields, so cached rows are not mutated). A plain object without them fails to compile, because CASL would detect it as `Object` and always deny.
+- The `cannot` rules mirror the triggers `guard_profile_role_change` and `guard_member_profile_link`. They come after the matching `can` (CASL lets later rules win) and carry a reason; the Accounts screen shows it with `ability.relevantRuleFor('update', asAccount(profile), 'role_id')?.reason`.
+- Accounts with no role and no membership get an empty ability. The database (`has_permission` / `has_group_permission` in RLS) stays the real enforcement.
+- `AuthProvider` loads the profile with its role and `role_permissions` (`ProfileApi.fetchByUserId`) and the account's memberships with title permissions (`ProfileApi.fetchMembershipsByUserId`), then calls `defineAbilityFor` and passes the ability to `AbilityProvider`. Components read it with `useAppAbility()` (typed `useAbility`) for logic and `<Can>` for JSX; `useAuth()` does not expose the ability.
+- `PermissionGuard I="…" a="…"` checks a subject type: `/calculator` `create Session`, `/settings/groups` `update Group`, `/settings/titles` `update MemberTitle`, `/settings/roles` `update Role`, `/settings/accounts` `update Account`, `/settings/courts` `update Court`, `/settings/shuttlecocks` `update Shuttlecock`. The sidebar uses the same checks through the typed `<Can>` exported from `@/auth` (`src/auth/casl/react.ts`, a `'use client'` file because `@casl/react` creates a React context).
+- Inside a page: group edit/delete and members `ability.can('update', asGroup(group))`; calculator group list `ability.can('create', asSession({ group_id }))`; History payment marks `ability.can('markPaid', asSession(bill))`; deleting a session and editing the prepayer `ability.can('update', asSession(bill))`; creating a group `ability.can('create', 'Group')`; Accounts: assignable roles `ability.can('assign', asRole(role))`, role change `ability.can('update', asAccount(profile), 'role_id')`, link/unlink `ability.can('update', 'Member', 'profile_id')`.
 
 ### 6.5. Types, forms and schemas
 
