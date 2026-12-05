@@ -72,6 +72,8 @@ export const asAccount = (profile: Pick<TProfileWithRole, 'id' | 'roles'>): Acco
 interface AbilityInput {
   /** Tài khoản đang đăng nhập, `undefined` khi chưa đăng nhập. */
   userId?: string;
+  /** Vai trò hệ thống đang gán cho tài khoản, `undefined` khi chưa đăng nhập hoặc chưa có hồ sơ. */
+  roleId?: string;
   isAdmin: boolean;
   /** Quyền (mọi phạm vi) của Vai trò hệ thống đang gán cho tài khoản. */
   rolePermissionKeys: readonly PermissionKey[];
@@ -93,13 +95,19 @@ export function defineAbilityFor(input: AbilityInput): AppAbility {
  * Quy tắc `cannot` luôn đứng sau `can` cùng cặp (CASL ưu tiên quy tắc khai báo sau) và mang lý do (`because`) để hiện ra giao diện.
  * Khi viết test, kiểm tra kết quả `ability.can(...)` theo từng tình huống, không so sánh mảng quy tắc.
  */
-function defineRulesFor({ userId, isAdmin, rolePermissionKeys, memberships }: AbilityInput): RawRuleOf<AppAbility>[] {
+function defineRulesFor({ userId, roleId, isAdmin, rolePermissionKeys, memberships }: AbilityInput): RawRuleOf<AppAbility>[] {
   const { can, cannot, rules } = new AbilityBuilder<AppAbility>(createMongoAbility);
 
   if (isAdmin) {
     can('manage', 'all');
   } else {
     defineNonAdminRules(can, cannot, rolePermissionKeys, memberships);
+  }
+
+  // `guard_role_lock`: vai trò Quản trị viên bất biến với mọi người; người thường không tự sửa/xóa vai trò mình giữ.
+  cannot(['update', 'delete'], 'Role', { is_admin: true }).because('Vai trò Quản trị viên không thể chỉnh sửa hay xóa.');
+  if (!isAdmin && roleId) {
+    cannot(['update', 'delete'], 'Role', { id: roleId }).because('Bạn không thể sửa hoặc xóa vai trò mà chính mình đang giữ.');
   }
 
   // `guard_profile_role_change`: không ai tự đổi vai trò của mình, kể cả Admin.
