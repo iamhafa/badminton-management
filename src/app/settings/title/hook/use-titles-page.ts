@@ -2,12 +2,7 @@
 
 import { toast } from '@/components/ui/toast';
 import { useQueryGroups } from '@/hook/use-query-group';
-import {
-  useMutateDeleteMemberTitle,
-  useMutateSaveMemberTitle,
-  useMutateSaveTitlePermissions,
-  useQueryMemberTitles,
-} from '@/hook/use-query-member-title';
+import { useMutateDeleteMemberTitle, useMutateSaveMemberTitle, useQueryMemberTitles } from '@/hook/use-query-member-title';
 import { confirm } from '@/stores/confirm.store';
 import { ConnectionState, useConnectionStore } from '@/stores/connection.store';
 import type { TMemberTitle } from '@/types/member-title.type';
@@ -22,7 +17,6 @@ export function useTitlesPage() {
   const { data: titles, isPending: loading, error: titlesError } = useQueryMemberTitles();
   const { data: groups } = useQueryGroups();
   const { mutateAsync: saveTitle } = useMutateSaveMemberTitle();
-  const { mutateAsync: saveTitlePermissions } = useMutateSaveTitlePermissions();
   const { mutateAsync: deleteTitle } = useMutateDeleteMemberTitle();
 
   const loadErrorMessage: string | null = titlesError ? `Không tải được danh sách chức danh: ${errorMessage(titlesError)}` : null;
@@ -52,11 +46,10 @@ export function useTitlesPage() {
     return countMembersWithTitle(groups, titleId);
   }
 
-  /** Lưu chức danh rồi ghi đè quyền. Trả về thông báo lỗi, hoặc `null` nếu thành công. */
+  /** Lưu chức danh kèm quyền trong 1 transaction. Trả về thông báo lỗi, hoặc `null` nếu thành công. */
   async function persist(id: string, position: number, values: TitleFormValues): Promise<string | null> {
     try {
-      await saveTitle(buildTitleSave(id, position, values));
-      await saveTitlePermissions({ titleId: id, permissionKeys: values.permissions });
+      await saveTitle({ title: buildTitleSave(id, position, values), permissionKeys: values.permissions });
       closeForm();
       return null;
     } catch (err) {

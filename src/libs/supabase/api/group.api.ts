@@ -1,4 +1,5 @@
 import type { TGroup, TGroupSave } from '@/types/group.type';
+import { isEmpty } from 'lodash';
 import { SupabaseClientApi } from '../client/supabase.client';
 
 /** Nhóm chơi: bảng `groups` + thành viên trong bảng `members`. */
@@ -37,7 +38,8 @@ export class GroupApi extends SupabaseClientApi {
    * buổi chơi cũ về `group_id = null` (`on delete set null`) nhưng vẫn giữ `group_name`.
    */
   static async delete(id: string): Promise<void> {
-    const { error } = await this.database.from('groups').delete().eq('id', id);
+    const { data, error } = await this.database.from('groups').delete().eq('id', id).select('id');
     if (error) throw error;
+    if (isEmpty(data)) throw new Error('Không xóa được nhóm: nhóm không tồn tại hoặc bạn không có quyền.');
   }
 }

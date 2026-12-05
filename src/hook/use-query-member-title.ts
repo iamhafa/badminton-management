@@ -14,37 +14,22 @@ export function useQueryMemberTitles() {
   });
 }
 
-/** Tạo mới hoặc ghi đè 1 chức danh, rồi tải lại danh sách chức danh và nhóm (thành viên). */
+export interface TSaveMemberTitleInput {
+  title: TMemberTitleSave;
+  permissionKeys: PermissionKey[];
+}
+
+/** Tạo mới hoặc ghi đè 1 chức danh kèm toàn bộ quyền, rồi tải lại chức danh, nhóm và liên kết. */
 export function useMutateSaveMemberTitle() {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationKey: [EQueryKey.MEMBER_TITLES, EQueryKey.MEMBER_TITLES_SAVE],
-    mutationFn: (title: TMemberTitleSave) => MemberTitleApi.save(title),
+    mutationFn: ({ title, permissionKeys }: TSaveMemberTitleInput) => MemberTitleApi.save(title, permissionKeys),
     onSuccess: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: [EQueryKey.MEMBER_TITLES] }),
         queryClient.invalidateQueries({ queryKey: [EQueryKey.GROUPS] }),
-      ]),
-  });
-}
-
-export interface TSaveTitlePermissionsInput {
-  titleId: string;
-  permissionKeys: PermissionKey[];
-}
-
-/** Ghi đè quyền của 1 chức danh, rồi tải lại chức danh và liên kết (ability của tài khoản phụ thuộc vào đây). */
-export function useMutateSaveTitlePermissions() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationKey: [EQueryKey.PERMISSIONS_SAVE],
-    mutationFn: ({ titleId, permissionKeys }: TSaveTitlePermissionsInput) =>
-      MemberTitleApi.savePermissions(titleId, permissionKeys),
-    onSuccess: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: [EQueryKey.MEMBER_TITLES] }),
         queryClient.invalidateQueries({ queryKey: [EQueryKey.MEMBERSHIPS] }),
       ]),
   });

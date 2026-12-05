@@ -1,5 +1,6 @@
 import type { TPaymentMethod, TSession, TSessionDraft } from '@/types/session.type';
 import { addMonths, format, parse } from 'date-fns';
+import { isEmpty } from 'lodash';
 import { SupabaseClientApi } from '../client/supabase.client';
 
 /** Buổi chơi: bảng `sessions` + từng người chơi trong bảng `session_players`. */
@@ -91,8 +92,9 @@ export class SessionApi extends SupabaseClientApi {
 
   /** Xóa 1 buổi chơi; người chơi của buổi đó tự bị xóa theo (`on delete cascade`). */
   static async delete(id: string): Promise<void> {
-    const { error } = await this.database.from('sessions').delete().eq('id', id);
+    const { data, error } = await this.database.from('sessions').delete().eq('id', id).select('id');
     if (error) throw error;
+    if (isEmpty(data)) throw new Error('Không xóa được buổi chơi: buổi chơi không tồn tại hoặc bạn không có quyền.');
   }
 
   /**
@@ -105,18 +107,21 @@ export class SessionApi extends SupabaseClientApi {
     method: TPaymentMethod | null,
     paidAt: string | null,
   ): Promise<void> {
-    if (playerIds.length === 0) return;
+    if (isEmpty(playerIds)) return;
 
-    const { error } = await this.database
+    const { data, error } = await this.database
       .from('session_players')
       .update({
         paid_method: method,
         paid_at: method ? paidAt : null,
       })
       .eq('session_id', sessionId)
-      .in('player_id', playerIds);
+      .in('player_id', playerIds)
+      .select('player_id');
 
     if (error) throw error;
+    if (isEmpty(data))
+      throw new Error('Không cập nhật được trạng thái thanh toán: buổi chơi không tồn tại hoặc bạn không có quyền.');
   }
 
   /**

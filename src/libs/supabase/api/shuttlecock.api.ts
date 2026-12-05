@@ -1,4 +1,5 @@
 import type { TShuttlecock } from '@/types/shuttlecock.type';
+import { isEmpty } from 'lodash';
 import { SupabaseClientApi } from '../client/supabase.client';
 
 /** Loại quả cầu: bảng `shuttlecocks`. Hai loại mặc định được tạo sẵn trong migration SQL. */
@@ -32,7 +33,8 @@ export class ShuttlecockApi extends SupabaseClientApi {
 
   /** Xóa hẳn 1 loại cầu. Khóa ngoại `sessions.shuttlecock_id` là `on delete set null`, buổi chơi cũ vẫn giữ `shuttle_brand`. */
   static async delete(id: string): Promise<void> {
-    const { error } = await this.database.from('shuttlecocks').delete().eq('id', id);
+    const { data, error } = await this.database.from('shuttlecocks').delete().eq('id', id).select('id');
     if (error) throw error;
+    if (isEmpty(data)) throw new Error('Không xóa được loại cầu: loại cầu không tồn tại hoặc bạn không có quyền.');
   }
 }

@@ -25,8 +25,6 @@ export enum EQueryKey {
   MEMBER_TITLES_SAVE = 'member-titles-save',
   /** `[MEMBER_TITLES, MEMBER_TITLES_DELETE]`: mutation key của lần xóa Chức danh. */
   MEMBER_TITLES_DELETE = 'member-titles-delete',
-  /** `[PERMISSIONS_SAVE]`: mutation key của lần lưu quyền cho Chức danh / Vai trò. */
-  PERMISSIONS_SAVE = 'permissions-save',
   /** Các nhóm mà tài khoản đăng nhập đã liên kết với thành viên (`members.profile_id`). */
   MEMBERSHIPS = 'memberships',
   /** `[MEMBERSHIPS, MEMBERSHIPS_LINK_MEMBER]`: mutation key của lần liên kết / gỡ liên kết thành viên với tài khoản. */

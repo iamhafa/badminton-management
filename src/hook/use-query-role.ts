@@ -14,36 +14,22 @@ export function useQueryRoles() {
   });
 }
 
-/** Tạo mới hoặc ghi đè 1 vai trò, rồi tải lại danh sách vai trò và nhóm (thành viên). */
+export interface TSaveRoleInput {
+  role: TRoleSave;
+  permissionKeys: PermissionKey[];
+}
+
+/** Tạo mới hoặc ghi đè 1 vai trò kèm toàn bộ quyền, rồi tải lại vai trò, tài khoản và nhóm. */
 export function useSaveRoleMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (role: TRoleSave) => RoleApi.save(role),
-    onSuccess: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: [EQueryKey.ROLES] }),
-        queryClient.invalidateQueries({ queryKey: [EQueryKey.GROUPS] }),
-      ]),
-  });
-}
-
-export interface TSaveRolePermissionsInput {
-  roleId: string;
-  permissionKeys: PermissionKey[];
-}
-
-/** Ghi đè quyền của 1 vai trò hệ thống, rồi tải lại vai trò và tài khoản (hồ sơ kèm quyền). */
-export function useMutateSaveRolePermissions() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationKey: [EQueryKey.PERMISSIONS_SAVE],
-    mutationFn: ({ roleId, permissionKeys }: TSaveRolePermissionsInput) => RoleApi.savePermissions(roleId, permissionKeys),
+    mutationFn: ({ role, permissionKeys }: TSaveRoleInput) => RoleApi.save(role, permissionKeys),
     onSuccess: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: [EQueryKey.ROLES] }),
         queryClient.invalidateQueries({ queryKey: [EQueryKey.PROFILES] }),
+        queryClient.invalidateQueries({ queryKey: [EQueryKey.GROUPS] }),
       ]),
   });
 }

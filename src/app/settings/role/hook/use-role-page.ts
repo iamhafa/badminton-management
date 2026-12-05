@@ -2,7 +2,7 @@
 
 import { toast } from '@/components/ui/toast';
 import { useQueryProfiles } from '@/hook/use-query-profile';
-import { useDeleteRoleMutation, useMutateSaveRolePermissions, useQueryRoles, useSaveRoleMutation } from '@/hook/use-query-role';
+import { useDeleteRoleMutation, useQueryRoles, useSaveRoleMutation } from '@/hook/use-query-role';
 import { confirm } from '@/stores/confirm.store';
 import { ConnectionState, useConnectionStore } from '@/stores/connection.store';
 import type { TRole } from '@/types/role.type';
@@ -19,7 +19,6 @@ export function useRolesPage() {
   const { data: roles, isPending: loadingRoles, error: rolesError } = useQueryRoles();
   const { data: profiles } = useQueryProfiles();
   const { mutateAsync: saveRole } = useSaveRoleMutation();
-  const { mutateAsync: saveRolePermissions } = useMutateSaveRolePermissions();
   const { mutateAsync: deleteRole } = useDeleteRoleMutation();
 
   const loading: boolean = loadingRoles;
@@ -52,11 +51,10 @@ export function useRolesPage() {
     return countAccountsWithRole(profiles, roleId);
   }
 
-  /** Lưu vai trò rồi ghi đè quyền. Trả về thông báo lỗi, hoặc `null` nếu thành công. */
+  /** Lưu vai trò kèm quyền trong 1 transaction. Trả về thông báo lỗi, hoặc `null` nếu thành công. */
   async function persist(id: string, position: number, values: RoleFormValues): Promise<string | null> {
     try {
-      await saveRole(buildRoleSave(id, position, values));
-      await saveRolePermissions({ roleId: id, permissionKeys: values.permissions });
+      await saveRole({ role: buildRoleSave(id, position, values), permissionKeys: values.permissions });
       closeForm();
       return null;
     } catch (err) {
