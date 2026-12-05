@@ -222,8 +222,8 @@ export default function AppSidebar() {
                     <Can I="update" a="MemberTitle">
                       <SidebarMenuItem>
                         <SidebarMenuButton
-                          render={<Link href="/settings/titles" />}
-                          isActive={pathname.startsWith('/settings/titles')}
+                          render={<Link href="/settings/title" />}
+                          isActive={pathname.startsWith('/settings/title')}
                           onClick={closeMobile}
                           tooltip="Chức danh"
                           className="data-active:bg-emerald-50 data-active:text-[#0a6c44] data-active:font-semibold"
@@ -237,8 +237,8 @@ export default function AppSidebar() {
                     <Can I="update" a="Group">
                       <SidebarMenuItem>
                         <SidebarMenuButton
-                          render={<Link href="/settings/groups" />}
-                          isActive={pathname.startsWith('/settings/groups')}
+                          render={<Link href="/settings/group" />}
+                          isActive={pathname.startsWith('/settings/group')}
                           onClick={closeMobile}
                           tooltip="Nhóm chơi"
                           className="data-active:bg-emerald-50 data-active:text-[#0a6c44] data-active:font-semibold"
@@ -251,8 +251,8 @@ export default function AppSidebar() {
                     <Can I="update" a="Shuttlecock">
                       <SidebarMenuItem>
                         <SidebarMenuButton
-                          render={<Link href="/settings/shuttlecocks" />}
-                          isActive={pathname.startsWith('/settings/shuttlecocks')}
+                          render={<Link href="/settings/shuttlecock" />}
+                          isActive={pathname.startsWith('/settings/shuttlecock')}
                           onClick={closeMobile}
                           tooltip="Quả cầu"
                           className="data-active:bg-emerald-50 data-active:text-[#0a6c44] data-active:font-semibold"
@@ -266,8 +266,8 @@ export default function AppSidebar() {
                     <Can I="update" a="Court">
                       <SidebarMenuItem>
                         <SidebarMenuButton
-                          render={<Link href="/settings/courts" />}
-                          isActive={pathname.startsWith('/settings/courts')}
+                          render={<Link href="/settings/court" />}
+                          isActive={pathname.startsWith('/settings/court')}
                           onClick={closeMobile}
                           tooltip="Sân chơi"
                           className="data-active:bg-emerald-50 data-active:text-[#0a6c44] data-active:font-semibold"
@@ -295,8 +295,8 @@ export default function AppSidebar() {
                     <Can I="update" a="Role">
                       <SidebarMenuItem>
                         <SidebarMenuButton
-                          render={<Link href="/settings/roles" />}
-                          isActive={pathname.startsWith('/settings/roles')}
+                          render={<Link href="/settings/role" />}
+                          isActive={pathname.startsWith('/settings/role')}
                           onClick={closeMobile}
                           tooltip="Phân quyền"
                           className="data-active:bg-emerald-50 data-active:text-[#0a6c44] data-active:font-semibold"
@@ -308,8 +308,8 @@ export default function AppSidebar() {
                     <Can I="update" a="Account">
                       <SidebarMenuItem>
                         <SidebarMenuButton
-                          render={<Link href="/settings/accounts" />}
-                          isActive={pathname.startsWith('/settings/accounts')}
+                          render={<Link href="/settings/account" />}
+                          isActive={pathname.startsWith('/settings/account')}
                           onClick={closeMobile}
                           tooltip="Tài khoản"
                           className="data-active:bg-emerald-50 data-active:text-[#0a6c44] data-active:font-semibold"

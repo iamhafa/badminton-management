@@ -62,7 +62,7 @@ export default function GroupDetailPage() {
             <p className="font-semibold text-gray-800">Không tìm thấy nhóm này</p>
             <p className="text-xs text-muted-foreground">Nhóm có thể đã bị xóa hoặc liên kết không chính xác.</p>
           </div>
-          <Link href="/settings/groups" className={buttonVariants({ variant: 'outline', size: 'sm', className: 'mt-2 gap-1.5' })}>
+          <Link href="/settings/group" className={buttonVariants({ variant: 'outline', size: 'sm', className: 'mt-2 gap-1.5' })}>
             <ArrowLeft className="size-3.5" /> Quay lại danh sách nhóm
           </Link>
         </CardContent>
@@ -73,7 +73,7 @@ export default function GroupDetailPage() {
   return (
     <div className="flex flex-col gap-3">
       <Link
-        href="/settings/groups"
+        href="/settings/group"
         className={buttonVariants({
           variant: 'ghost',
           size: 'sm',

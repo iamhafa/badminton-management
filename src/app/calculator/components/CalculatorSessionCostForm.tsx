@@ -150,7 +150,7 @@ export default function CalculatorSessionCostForm({
           </div>
           {groups.length === 0 ? (
             <p className="text-[11px] text-gray-500">
-              <Link href="/settings/groups" className="font-semibold text-[#059669] underline">
+              <Link href="/settings/group" className="font-semibold text-[#059669] underline">
                 Tạo nhóm
               </Link>{' '}
               ở Cài đặt để bắt đầu tính tiền.
@@ -198,7 +198,7 @@ export default function CalculatorSessionCostForm({
           {courts.length === 0 ? (
             <p className="text-[11px] text-gray-500">
               Chưa có sân nào.{' '}
-              <Link href="/settings/courts" className="font-semibold text-[#059669] underline">
+              <Link href="/settings/court" className="font-semibold text-[#059669] underline">
                 Thêm sân
               </Link>{' '}
               ở Cài đặt.
@@ -320,7 +320,7 @@ export default function CalculatorSessionCostForm({
             <span className="text-[10px] sm:text-[11px] text-gray-400 italic">
               Lấy từ thiết lập nhóm.{' '}
               <Link
-                href={input.group_id ? `/settings/groups/${input.group_id}?edit=1` : '/settings/groups'}
+                href={input.group_id ? `/settings/group/${input.group_id}?edit=1` : '/settings/group'}
                 className="font-semibold text-[#059669] underline not-italic"
               >
                 Đổi trong Cài đặt
@@ -375,7 +375,7 @@ export default function CalculatorSessionCostForm({
             {shuttlecocks.length === 0 ? (
               <p className="text-[11px] text-gray-500">
                 Chưa có loại cầu nào.{' '}
-                <Link href="/settings/shuttlecocks" className="font-semibold text-[#059669] underline">
+                <Link href="/settings/shuttlecock" className="font-semibold text-[#059669] underline">
                   Thêm loại cầu
                 </Link>{' '}
                 ở Cài đặt.

@@ -10,8 +10,8 @@ import { useQuerySessions } from '@/hook/use-query-session';
 import { confirm } from '@/stores/confirm.store';
 import { ConnectionState, useConnectionStore } from '@/stores/connection.store';
 import type { TGroupSave } from '@/types/group.type';
-import type { TMember, TMemberDraft } from '@/types/player.type';
 import type { TMemberTitle } from '@/types/member-title.type';
+import type { TMember, TMemberDraft } from '@/types/player.type';
 import { errorMessage } from '@/utils/error.util';
 import { isEmpty } from 'lodash';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
@@ -117,7 +117,7 @@ export function useGroupDetailPage() {
     try {
       await deleteGroup(group.id);
       toast.add({ type: 'success', title: `Đã xóa nhóm "${group.name}"` });
-      router.push('/settings/groups');
+      router.push('/settings/group');
     } catch (err) {
       toast.add({ type: 'error', title: `Xóa thất bại: ${errorMessage(err)}`, priority: 'high' });
     }

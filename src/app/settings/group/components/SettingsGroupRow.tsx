@@ -36,7 +36,7 @@ export default function SettingsGroupRow({
 
   return (
     <SettingsListItem
-      href={`/settings/groups/${group.id}`}
+      href={`/settings/group/${group.id}`}
       actionsLabel={`Tùy chọn nhóm ${group.name}`}
       disabled={disabled}
       actions={[
@@ -44,7 +44,7 @@ export default function SettingsGroupRow({
           key: 'open',
           label: 'Mở chi tiết',
           icon: ChevronRight,
-          onSelect: () => router.push(`/settings/groups/${group.id}`),
+          onSelect: () => router.push(`/settings/group/${group.id}`),
         },
         ...(canManage
           ? [

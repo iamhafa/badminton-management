@@ -16,9 +16,9 @@ import type { TParticipant } from '@/types/player.type';
 import type { TSessionDraft, TSessionInput } from '@/types/session.type';
 import { errorMessage } from '@/utils/error.util';
 import { formatVND } from '@/utils/format.util';
+import { isEmpty } from 'lodash';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { isEmpty } from 'lodash';
 import { useMemo, useRef, useState } from 'react';
 import { useIsClient } from 'usehooks-ts';
 import CalculatorBillSummaryCard from './components/CalculatorBillSummaryCard';
@@ -175,7 +175,7 @@ export default function CalculatorPage() {
         </CardHeader>
         {canCreateGroup && (
           <CardContent>
-            <Link href="/settings/groups" className="text-sm font-semibold text-[#059669] underline">
+            <Link href="/settings/group" className="text-sm font-semibold text-[#059669] underline">
               Đến Cài đặt nhóm
             </Link>
           </CardContent>
@@ -220,7 +220,7 @@ export default function CalculatorPage() {
           onUpdateGuest={updateGuest}
           onRemoveGuest={handleRemoveGuest}
           onNavigateRoster={() =>
-            selectedGroupId ? router.push(`/settings/groups/${selectedGroupId}`) : router.push('/settings/groups')
+            selectedGroupId ? router.push(`/settings/group/${selectedGroupId}`) : router.push('/settings/group')
           }
         />
       </div>

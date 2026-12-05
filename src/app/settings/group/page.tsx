@@ -44,7 +44,7 @@ export default function GroupsPage() {
       {isEmpty(courts) && !loading && (
         <p className="text-xs text-muted-foreground">
           Chưa có sân nào.{' '}
-          <Link href="/settings/courts" className="font-semibold text-[#059669] underline">
+          <Link href="/settings/court" className="font-semibold text-[#059669] underline">
             Thêm sân
           </Link>{' '}
           để chọn sân hay chơi cho nhóm.

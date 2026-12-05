@@ -33,7 +33,7 @@ export default function SettingsCourtRow({ court, groups, disabled, onEdit, onDe
               {groups.map((group: TGroup) => (
                 <Link
                   key={group.id}
-                  href={`/settings/groups/${group.id}`}
+                  href={`/settings/group/${group.id}`}
                   className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] text-emerald-800 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                 >
                   {group.name}

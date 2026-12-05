@@ -64,7 +64,7 @@ export function useGroupsPage() {
       await saveGroup(group);
       closeForm();
       toast.add({ type: 'success', title: `Đã tạo nhóm "${group.name}"` });
-      router.push(`/settings/groups/${group.id}`);
+      router.push(`/settings/group/${group.id}`);
       return null;
     } catch (err) {
       return `Lưu thất bại: ${errorMessage(err)}`;
