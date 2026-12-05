@@ -27,6 +27,8 @@ export default function GroupDetailPage() {
     linkedEmailByMemberId,
     sessionCount,
     canManage,
+    canDeleteMember,
+    canEditMemberTitle,
     cloudOnline,
     disabled,
     saving,
@@ -154,6 +156,7 @@ export default function GroupDetailPage() {
                   submitLabel="Lưu"
                   disabled={!cloudOnline}
                   submitting={saving}
+                  titleDisabled={!canEditMemberTitle(member)}
                   onSubmit={(values) => handleSaveMember(member.id, values)}
                   onCancel={closeForm}
                 />
@@ -167,6 +170,7 @@ export default function GroupDetailPage() {
                 linkedEmail={linkedEmailByMemberId.get(member.id)}
                 disabled={disabled}
                 canManage={canManage}
+                canDelete={canDeleteMember(member)}
                 onEdit={() => openEditMember(member.id)}
                 onDelete={() => handleDeleteMember(member)}
               />

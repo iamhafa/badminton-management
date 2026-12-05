@@ -1,6 +1,6 @@
 'use client';
 
-import { asGroup, useAppAbility } from '@/auth';
+import { asGroup, useAppAbility, useAuth } from '@/auth';
 import { toast } from '@/components/ui/toast';
 import { useQueryCourts } from '@/hook/use-query-court';
 import { useMutateDeleteGroup, useMutateSaveGroup, useQueryGroups } from '@/hook/use-query-group';
@@ -13,7 +13,7 @@ import type { TGroupSave } from '@/types/group.type';
 import type { TMemberTitle } from '@/types/member-title.type';
 import type { TMember, TMemberDraft } from '@/types/player.type';
 import { errorMessage } from '@/utils/error.util';
-import { isEmpty } from 'lodash';
+import { isEmpty, isNil } from 'lodash';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import type { GroupDraft } from '../schema/group.schema';
@@ -28,9 +28,20 @@ export function useGroupDetailPage() {
   const router = useRouter();
   const { id: groupId } = useParams<{ id: string }>();
   const searchParams = useSearchParams();
+  const { user } = useAuth();
   const ability = useAppAbility();
   /** Có `group:manage` trên đúng nhóm này (sửa/xóa nhóm, quản lý thành viên). */
   const canManage: boolean = ability.can('update', asGroup({ id: groupId }));
+  /** Liên kết tài khoản với thành viên (`members.profile_id`): chỉ Admin có quy tắc này. */
+  const canLinkMembers: boolean = ability.can('update', 'Member', 'profile_id');
+
+  function canDeleteMember(member: TMember): boolean {
+    return canManage && (isNil(member.profile_id) || canLinkMembers);
+  }
+
+  function canEditMemberTitle(member: TMember): boolean {
+    return canManage && (canLinkMembers || member.profile_id !== user?.id);
+  }
 
   const cloudOnline: boolean = useConnectionStore((state: ConnectionState) => state.cloudStatus === 'online');
   const { data: groups, isPending: groupsPending } = useQueryGroups();
@@ -162,14 +173,18 @@ export function useGroupDetailPage() {
   async function handleSaveMember(id: string, values: MemberDraft): Promise<string | null> {
     const dupError = duplicateMemberError(values.name, id);
     if (dupError) return dupError;
-    const title_id = values.title_id || null;
-    const next = members.map((m) => (m.id === id ? { ...m, name: values.name, gender: values.gender, title_id } : m));
+    const next = members.map((m) => {
+      if (m.id !== id) return m;
+      const title_id = canEditMemberTitle(m) ? values.title_id || null : m.title_id;
+      return { ...m, name: values.name, gender: values.gender, title_id };
+    });
     const message = await handleSaveMembers(next);
     if (!message) closeForm();
     return message;
   }
 
   async function handleDeleteMember(member: TMember): Promise<void> {
+    if (!canDeleteMember(member)) return;
     const ok = await confirm({
       title: `Xóa "${member.name}"?`,
       description: 'Thành viên sẽ bị xóa khỏi danh sách cố định của nhóm. Lịch sử các buổi đã lưu không bị ảnh hưởng.',
@@ -198,6 +213,8 @@ export function useGroupDetailPage() {
     linkedEmailByMemberId,
     sessionCount,
     canManage,
+    canDeleteMember,
+    canEditMemberTitle,
     cloudOnline,
     disabled,
     saving,

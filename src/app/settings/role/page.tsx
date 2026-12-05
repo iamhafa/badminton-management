@@ -18,6 +18,9 @@ export default function RolesPage() {
     loadErrorMessage,
     creating,
     editingId,
+    canEditRole,
+    canDeleteRole,
+    roleLockReason,
     openCreating,
     openEditing,
     closeForm,
@@ -83,6 +86,9 @@ export default function RolesPage() {
               role={role}
               accountCount={accountsUsingCount(role.id)}
               disabled={disabled}
+              canEdit={canEditRole(role)}
+              canDelete={canDeleteRole(role)}
+              lockReason={roleLockReason(role)}
               onEdit={() => openEditing(role.id)}
               onDelete={() => handleDelete(role)}
             />

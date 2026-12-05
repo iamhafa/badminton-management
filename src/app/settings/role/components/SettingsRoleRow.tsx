@@ -1,7 +1,7 @@
 'use client';
 
 import RoleBadge from '@/components/common/RoleBadge';
-import SettingsListItem from '@/components/settings/SettingsListItem';
+import SettingsListItem, { type SettingsListItemAction } from '@/components/settings/SettingsListItem';
 import { Badge } from '@/components/ui/badge';
 import { PERMISSION_CATALOG, type PermissionKey } from '@/types/permission.type';
 import { ROLE_COLORS, type TRole } from '@/types/role.type';
@@ -15,6 +15,9 @@ interface SettingsRoleRowProps {
   /** Số tài khoản đăng nhập đang giữ vai trò này (`profiles.role_id`). */
   accountCount: number;
   disabled: boolean;
+  canEdit: boolean;
+  canDelete: boolean;
+  lockReason: string | null;
   onEdit: () => void;
   onDelete: () => void;
 }
@@ -25,58 +28,71 @@ function permissionLabel(key: PermissionKey): string {
 
 /**
  * Một vai trò hệ thống trong danh sách: vạch màu bên trái, badge + số tài khoản, mô tả, nút thu gọn/mở danh sách
- * quyền hạn và menu "⋯" để sửa hoặc xóa. Vai trò Quản trị viên bị khóa, không có menu.
+ * quyền hạn và menu "⋯" để sửa hoặc xóa (ẩn các thao tác bị khóa bởi phân quyền).
  */
-export default function SettingsRoleRow({ role, accountCount, disabled, onEdit, onDelete }: SettingsRoleRowProps) {
+export default function SettingsRoleRow({
+  role,
+  accountCount,
+  disabled,
+  canEdit,
+  canDelete,
+  lockReason,
+  onEdit,
+  onDelete,
+}: SettingsRoleRowProps) {
   const permissionsId: string = useId();
   const [expanded, setExpanded] = useState<boolean>(false);
   const accentClassName: string = (ROLE_COLORS[role.color] ?? ROLE_COLORS.slate).dotClass;
   const permissionKeys: PermissionKey[] = role.role_permissions.map((item) => item.permission_key);
+  const actions: SettingsListItemAction[] = [
+    ...(canEdit ? [{ key: 'edit', label: 'Sửa vai trò', icon: Pencil, onSelect: onEdit }] : []),
+    ...(canDelete
+      ? [{ key: 'delete', label: 'Xóa vai trò', icon: Trash2, onSelect: onDelete, destructive: true, separatorBefore: canEdit }]
+      : []),
+  ];
 
   return (
     <SettingsListItem
       actionsLabel={`Tùy chọn vai trò ${role.name}`}
       disabled={disabled}
       accentClassName={accentClassName}
-      actions={
-        role.is_admin
-          ? []
-          : [
-              { key: 'edit', label: 'Sửa vai trò', icon: Pencil, onSelect: onEdit },
-              { key: 'delete', label: 'Xóa vai trò', icon: Trash2, onSelect: onDelete, destructive: true, separatorBefore: true },
-            ]
-      }
+      actions={actions}
       footer={
         role.is_admin ? (
           <p className="px-3 pb-2 text-[11px] text-gray-600">
             Toàn quyền với mọi dữ liệu. Chỉ gán cho tài khoản đăng nhập, không chỉnh sửa hay xóa được.
           </p>
-        ) : isEmpty(permissionKeys) ? (
-          <p className="px-3 pb-2 text-[11px] text-gray-500 italic">Chưa có quyền nào</p>
         ) : (
-          <div className="flex min-w-0 flex-col gap-1.5 px-3 pb-2">
-            <button
-              type="button"
-              aria-expanded={expanded}
-              aria-controls={permissionsId}
-              onClick={() => setExpanded((prev) => !prev)}
-              className="-ml-1.5 inline-flex min-h-8 w-fit cursor-pointer items-center gap-1 rounded-md px-1.5 text-xs font-medium text-gray-600 outline-none hover:bg-muted hover:text-gray-900 focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              {permissionKeys.length} quyền
-              <ChevronDown className={cn('size-3.5 transition-transform', expanded && 'rotate-180')} aria-hidden />
-            </button>
-            <div id={permissionsId} hidden={!expanded} className="flex flex-wrap gap-1.5">
-              {permissionKeys.map((permKey: PermissionKey) => (
-                <Badge
-                  key={permKey}
-                  variant="outline"
-                  className="border-gray-200 bg-gray-50 text-[11px] font-medium text-gray-700"
+          <>
+            {isEmpty(permissionKeys) ? (
+              <p className="px-3 pb-2 text-[11px] text-gray-500 italic">Chưa có quyền nào</p>
+            ) : (
+              <div className="flex min-w-0 flex-col gap-1.5 px-3 pb-2">
+                <button
+                  type="button"
+                  aria-expanded={expanded}
+                  aria-controls={permissionsId}
+                  onClick={() => setExpanded((prev) => !prev)}
+                  className="-ml-1.5 inline-flex min-h-8 w-fit cursor-pointer items-center gap-1 rounded-md px-1.5 text-xs font-medium text-gray-600 outline-none hover:bg-muted hover:text-gray-900 focus-visible:ring-3 focus-visible:ring-ring/50"
                 >
-                  {permissionLabel(permKey)}
-                </Badge>
-              ))}
-            </div>
-          </div>
+                  {permissionKeys.length} quyền
+                  <ChevronDown className={cn('size-3.5 transition-transform', expanded && 'rotate-180')} aria-hidden />
+                </button>
+                <div id={permissionsId} hidden={!expanded} className="flex flex-wrap gap-1.5">
+                  {permissionKeys.map((permKey: PermissionKey) => (
+                    <Badge
+                      key={permKey}
+                      variant="outline"
+                      className="border-gray-200 bg-gray-50 text-[11px] font-medium text-gray-700"
+                    >
+                      {permissionLabel(permKey)}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+            )}
+            {lockReason && <p className="px-3 pb-2 text-[11px] text-gray-600">{lockReason}</p>}
+          </>
         )
       }
     >

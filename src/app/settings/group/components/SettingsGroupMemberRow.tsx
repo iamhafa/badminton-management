@@ -15,6 +15,8 @@ interface SettingsGroupMemberRowProps {
   disabled: boolean;
   /** Có `group:manage` trên nhóm này; không có thì ẩn menu sửa / xóa. */
   canManage: boolean;
+  /** Được xóa thành viên này (ẩn "Xóa khỏi nhóm" khi đã liên kết và người dùng không phải Admin). */
+  canDelete: boolean;
   onEdit: () => void;
   onDelete: () => void;
 }
@@ -27,6 +29,7 @@ export default function SettingsGroupMemberRow({
   linkedEmail,
   disabled,
   canManage,
+  canDelete,
   onEdit,
   onDelete,
 }: SettingsGroupMemberRowProps) {
@@ -38,14 +41,18 @@ export default function SettingsGroupMemberRow({
         canManage
           ? [
               { key: 'edit', label: 'Sửa thành viên', icon: Pencil, onSelect: onEdit },
-              {
-                key: 'delete',
-                label: 'Xóa khỏi nhóm',
-                icon: Trash2,
-                onSelect: onDelete,
-                destructive: true,
-                separatorBefore: true,
-              },
+              ...(canDelete
+                ? [
+                    {
+                      key: 'delete',
+                      label: 'Xóa khỏi nhóm',
+                      icon: Trash2,
+                      onSelect: onDelete,
+                      destructive: true,
+                      separatorBefore: true,
+                    },
+                  ]
+                : []),
             ]
           : []
       }

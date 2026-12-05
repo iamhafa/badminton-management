@@ -1,5 +1,6 @@
 'use client';
 
+import { asRole, useAppAbility } from '@/auth';
 import { toast } from '@/components/ui/toast';
 import { useQueryProfiles } from '@/hook/use-query-profile';
 import { useDeleteRoleMutation, useQueryRoles, useSaveRoleMutation } from '@/hook/use-query-role';
@@ -7,14 +8,14 @@ import { confirm } from '@/stores/confirm.store';
 import { ConnectionState, useConnectionStore } from '@/stores/connection.store';
 import type { TRole } from '@/types/role.type';
 import { errorMessage } from '@/utils/error.util';
+import { isNil } from 'lodash';
 import { useState } from 'react';
 import type { RoleFormValues } from '../schema/role.schema';
 import { buildRoleSave, countAccountsWithRole } from '../utils/draft.util';
 
-const ADMIN_ROLE_LOCKED_MESSAGE = 'Vai trò Quản trị viên không thể tạo, sửa hay xóa từ giao diện.';
-
 /** State và thao tác của trang Phân quyền (vai trò hệ thống). `page.tsx` chỉ lo hiển thị. */
 export function useRolesPage() {
+  const ability = useAppAbility();
   const cloudOnline: boolean = useConnectionStore((state: ConnectionState) => state.cloudStatus === 'online');
   const { data: roles, isPending: loadingRoles, error: rolesError } = useQueryRoles();
   const { data: profiles } = useQueryProfiles();
@@ -28,12 +29,28 @@ export function useRolesPage() {
   const [formTarget, setFormTarget] = useState<'new' | string | null>(null);
   const creating: boolean = formTarget === 'new';
   const editingId: string | null = creating ? null : formTarget;
+  function canEditRole(role: TRole): boolean {
+    return ability.can('update', asRole(role));
+  }
+  function canDeleteRole(role: TRole): boolean {
+    return ability.can('delete', asRole(role));
+  }
+  function roleLockReason(role: TRole): string | null {
+    const subject = asRole(role);
+    if (ability.can('update', subject) && ability.can('delete', subject)) return null;
+    return (
+      ability.relevantRuleFor('update', subject)?.reason ??
+      ability.relevantRuleFor('delete', subject)?.reason ??
+      'Vai trò này không thể chỉnh sửa hay xóa.'
+    );
+  }
+
   function openCreating(): void {
     setFormTarget('new');
   }
   function openEditing(id: string): void {
     const role: TRole | undefined = roles.find((r) => r.id === id);
-    if (role?.is_admin) return;
+    if (isNil(role) || !ability.can('update', asRole(role))) return;
     setFormTarget(id);
   }
   function closeForm(): void {
@@ -75,7 +92,10 @@ export function useRolesPage() {
   }
 
   async function handleSaveEdit(role: TRole, values: RoleFormValues): Promise<string | null> {
-    if (role.is_admin) return ADMIN_ROLE_LOCKED_MESSAGE;
+    const subject = asRole(role);
+    if (!ability.can('update', subject)) {
+      return ability.relevantRuleFor('update', subject)?.reason ?? 'Vai trò này không thể chỉnh sửa hay xóa.';
+    }
 
     const name: string = values.name.trim();
     if (findDuplicate(name, role.id)) {
@@ -88,8 +108,13 @@ export function useRolesPage() {
   }
 
   async function handleDelete(role: TRole): Promise<void> {
-    if (role.is_admin) {
-      toast.add({ type: 'error', title: ADMIN_ROLE_LOCKED_MESSAGE, priority: 'high' });
+    const subject = asRole(role);
+    if (!ability.can('delete', subject)) {
+      toast.add({
+        type: 'error',
+        title: ability.relevantRuleFor('delete', subject)?.reason ?? 'Vai trò này không thể chỉnh sửa hay xóa.',
+        priority: 'high',
+      });
       return;
     }
 
@@ -124,6 +149,9 @@ export function useRolesPage() {
     loadErrorMessage,
     creating,
     editingId,
+    canEditRole,
+    canDeleteRole,
+    roleLockReason,
     openCreating,
     openEditing,
     closeForm,

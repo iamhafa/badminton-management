@@ -46,6 +46,8 @@ interface SettingsGroupMemberFormProps {
    * Form sửa: để trống, nơi gọi tự đóng form khi lưu xong.
    */
   keepOpenOnSuccess?: boolean;
+  /** Khóa ô chọn chức danh (VD: không cho tự đổi chức danh của chính mình). */
+  titleDisabled?: boolean;
   /** Trả về thông báo lỗi (VD: trùng tên, lưu thất bại) để hiện dưới ô tên, hoặc null nếu thành công. */
   onSubmit: (values: MemberDraft) => Promise<string | null>;
   onCancel: VoidFunction;
@@ -60,6 +62,7 @@ export default function SettingsGroupMemberForm({
   disabled,
   submitting,
   keepOpenOnSuccess,
+  titleDisabled,
   onSubmit,
   onCancel,
 }: SettingsGroupMemberFormProps) {
@@ -159,7 +162,13 @@ export default function SettingsGroupMemberForm({
           <Label htmlFor={`${uid}-role`} className="text-xs font-semibold text-gray-600">
             Chức danh
           </Label>
-          <NativeSelect id={`${uid}-role`} {...register('title_id')} className="w-full [&_select]:h-10">
+          <NativeSelect
+            id={`${uid}-role`}
+            {...register('title_id')}
+            disabled={titleDisabled}
+            aria-describedby={titleDisabled ? `${uid}-role-hint` : undefined}
+            className="w-full [&_select]:h-10"
+          >
             <NativeSelectOption value="">Thành viên</NativeSelectOption>
             {titles.map((r) => (
               <NativeSelectOption key={r.id} value={r.id}>
@@ -167,6 +176,11 @@ export default function SettingsGroupMemberForm({
               </NativeSelectOption>
             ))}
           </NativeSelect>
+          {titleDisabled && (
+            <p id={`${uid}-role-hint`} className="text-xs text-muted-foreground">
+              Bạn không thể tự đổi chức danh của chính mình.
+            </p>
+          )}
         </div>
       </div>
     </SettingsInlineForm>
