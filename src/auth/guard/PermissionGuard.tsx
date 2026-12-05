@@ -3,7 +3,9 @@
 import LoadingState from '@/components/common/LoadingState';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { ArrowLeft, Lock, LogIn } from 'lucide-react';
+import { errorMessage } from '@/utils/error.util';
+import { isNil } from 'lodash';
+import { AlertCircle, ArrowLeft, Lock, LogIn, RotateCcw } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import type { AppAbilities } from '../casl/ability';
@@ -23,11 +25,36 @@ type PermissionGuardProps = GuardCheck & { children: ReactNode };
  * quy tắc có điều kiện (vd chỉ vài nhóm) vẫn cho qua.
  */
 export function PermissionGuard({ children, ...check }: PermissionGuardProps) {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, profileError, retryProfile } = useAuth();
   const ability = useAppAbility();
 
   if (isLoading) {
     return <LoadingState />;
+  }
+
+  if (isAuthenticated && !isNil(profileError)) {
+    return (
+      <Card className="mx-auto mt-6 max-w-md">
+        <CardHeader>
+          <div className="mb-2 flex size-10 items-center justify-center rounded-full bg-red-100 text-red-700">
+            <AlertCircle className="size-5" />
+          </div>
+          <CardTitle>Không tải được quyền tài khoản</CardTitle>
+          <CardDescription>{errorMessage(profileError)}</CardDescription>
+        </CardHeader>
+
+        <CardContent className="flex flex-wrap gap-2">
+          <Button type="button" onClick={retryProfile} className="bg-[#0a6c44] text-white hover:bg-[#075334]">
+            <RotateCcw className="size-4" />
+            Thử lại
+          </Button>
+          <Button variant="outline" nativeButton={false} render={<Link href="/statistic" />}>
+            <ArrowLeft className="size-4" />
+            Về trang Thống kê
+          </Button>
+        </CardContent>
+      </Card>
+    );
   }
 
   // `check` là một cặp hợp lệ của `AppAbilities`; TypeScript không tự nối `I` với `a` qua union nên ép về tham số của `can`.
