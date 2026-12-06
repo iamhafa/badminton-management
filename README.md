@@ -34,3 +34,20 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## GitHub Actions (Supabase)
+
+| Workflow | File | Kích hoạt | Mục đích |
+| :--- | :--- | :--- | :--- |
+| **Supabase Migrate Production** | `.github/workflows/supabase-migrate.yml` | Push vào `main` có thay đổi trong `supabase/migrations/**`, hoặc chạy tay (`workflow_dispatch`) | Tự động đẩy migration mới lên database production (`supabase db push --remote --yes`). Types (`database.type.ts`) vẫn sinh ở local qua `pnpm db:sync:local` và commit cùng migration. |
+| **Supabase keep-alive** | `.github/workflows/supabase-keepalive.yml` | Mỗi 3 ngày lúc `01:17 UTC` (`08:17` giờ VN), hoặc chạy tay (`workflow_dispatch`) | Truy vấn 1 dòng bảng `sessions` để giữ project Supabase gói miễn phí không bị tạm dừng. |
+
+### Repository Secrets cần cấu hình
+
+Thêm tại `Settings → Secrets and variables → Actions → Repository secrets`:
+
+- `SUPABASE_ACCESS_TOKEN`: Personal Access Token từ Supabase Dashboard (`Account → Access Tokens`) — dùng cho `supabase-migrate`.
+- `SUPABASE_DB_PASSWORD`: Mật khẩu database production — dùng cho `supabase-migrate`.
+- `SUPABASE_PROJECT_REF`: Project ref (`iubovgfhnwktfpegqknx`) — dùng cho `supabase-migrate`.
+- `SUPABASE_URL`: URL project Supabase (giống `NEXT_PUBLIC_SUPABASE_URL`) — dùng cho `supabase-keepalive`.
+- `SUPABASE_PUBLISHABLE_KEY`: Publishable key (giống `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`) — dùng cho `supabase-keepalive`.
