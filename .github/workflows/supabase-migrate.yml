@@ -1,0 +1,41 @@
+# Tự động đẩy các migration mới trong `supabase/migrations/` lên Supabase production
+# khi có push vào nhánh `main` (hoặc bấm chạy thủ công tại tab Actions -> Run workflow).
+#
+# Yêu cầu Repository Secrets (Settings -> Secrets and variables -> Actions):
+#   - SUPABASE_ACCESS_TOKEN: Personal Access Token của tài khoản Supabase
+#   - SUPABASE_DB_PASSWORD:  Mật khẩu database production
+#   - SUPABASE_PROJECT_REF:  Project ref của Supabase (VD: iubovgfhnwktfpegqknx)
+#
+# Lưu ý: chỉ chạy `supabase db push`, không sinh `database.type.ts` trên CI
+# (file types đã được sinh ở local qua `pnpm db:sync:local` và commit cùng migration).
+name: Supabase Migrate Production
+run-name: Đồng bộ migration Supabase lên production (${{ github.event_name }})
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "supabase/migrations/**"
+  workflow_dispatch:
+
+# Không cho hai lần push sát nhau chạy song song đè lên cùng một database production.
+concurrency:
+  group: supabase-migrate-prod
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Link and push migrations
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+        run: |
+          supabase link --project-ref "$SUPABASE_PROJECT_REF"
+          supabase db push

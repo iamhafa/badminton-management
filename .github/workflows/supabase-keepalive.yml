@@ -7,11 +7,16 @@
 #   SUPABASE_PUBLISHABLE_KEY  = publishable key của project (sb_publishable_...)
 # Nếu lần chạy thất bại, GitHub gửi email cho bạn: kiểm tra project có đang bị tạm dừng không.
 name: Supabase keep-alive
+run-name: Giữ kết nối Supabase production (${{ github.event_name }})
 
 on:
   schedule:
     - cron: '17 1 * * *' # mỗi ngày lúc 01:17 UTC (08:17 giờ Việt Nam)
   workflow_dispatch: # cho phép bấm chạy tay trong tab Actions
+
+concurrency:
+  group: supabase-keepalive
+  cancel-in-progress: false
 
 jobs:
   ping:
@@ -28,8 +33,8 @@ jobs:
             exit 1
           fi
           # Khóa mới (sb_publishable_...) không phải JWT: chỉ gửi trong header apikey, không gửi Authorization: Bearer.
-          status=$(curl -sS -o response.json -w '%{http_code}' \
-            "$SUPABASE_URL/rest/v1/sessions?select=id&limit=1" \
+          status=$(curl -sS --max-time 30 --retry 2 --retry-delay 5 -o response.json -w '%{http_code}' \
+            "${SUPABASE_URL%/}/rest/v1/sessions?select=id&limit=1" \
             -H "apikey: $SUPABASE_PUBLISHABLE_KEY")
           echo "HTTP $status"
           if [ "$status" != "200" ]; then
