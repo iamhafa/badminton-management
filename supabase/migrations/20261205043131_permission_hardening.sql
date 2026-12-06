@@ -145,6 +145,12 @@ begin
     raise exception 'Không thể sửa quyền của vai trò mà bạn đang giữ.' using hint = 'self_role_permissions_locked';
   end if;
 
+  if tg_op in ('INSERT', 'UPDATE')
+     and not public.is_admin()
+     and not public.has_permission(new.permission_key) then
+    raise exception 'Bạn chỉ được gán những quyền mà chính mình đang có.' using hint = 'cannot_grant_unheld_permission';
+  end if;
+
   if tg_op = 'DELETE' then
     return old;
   end if;
@@ -154,9 +160,59 @@ $$;
 
 ALTER FUNCTION public.guard_role_permissions_change() OWNER TO postgres;
 
+DROP TRIGGER IF EXISTS guard_role_permissions_change ON public.role_permissions;
 CREATE TRIGGER guard_role_permissions_change
   BEFORE INSERT OR UPDATE OR DELETE ON public.role_permissions
   FOR EACH ROW EXECUTE FUNCTION public.guard_role_permissions_change();
+
+-- 4b. Guard title_permissions against modifying titles held by the caller or granting unheld permissions.
+CREATE OR REPLACE FUNCTION public.guard_title_permissions_change() RETURNS trigger
+  LANGUAGE plpgsql
+  SECURITY DEFINER
+  SET search_path = ''
+  AS $$
+declare
+  v_title_ids text[];
+begin
+  if (select auth.uid()) is null then
+    if tg_op = 'DELETE' then
+      return old;
+    end if;
+    return new;
+  end if;
+
+  v_title_ids := case tg_op
+    when 'INSERT' then array[new.title_id]
+    when 'DELETE' then array[old.title_id]
+    else array[old.title_id, new.title_id]
+  end;
+
+  if not public.is_admin() and exists (
+    select 1 from public.members m
+    where m.profile_id = (select auth.uid()) and m.title_id = any(v_title_ids)
+  ) then
+    raise exception 'Không thể sửa quyền của chức danh mà chính bạn đang giữ.' using hint = 'self_title_permissions_locked';
+  end if;
+
+  if tg_op in ('INSERT', 'UPDATE')
+     and not public.is_admin()
+     and not public.has_permission(new.permission_key) then
+    raise exception 'Bạn chỉ được gán những quyền mà chính mình đang có.' using hint = 'cannot_grant_unheld_permission';
+  end if;
+
+  if tg_op = 'DELETE' then
+    return old;
+  end if;
+  return new;
+end;
+$$;
+
+ALTER FUNCTION public.guard_title_permissions_change() OWNER TO postgres;
+
+DROP TRIGGER IF EXISTS guard_title_permissions_change ON public.title_permissions;
+CREATE TRIGGER guard_title_permissions_change
+  BEFORE INSERT OR UPDATE OR DELETE ON public.title_permissions
+  FOR EACH ROW EXECUTE FUNCTION public.guard_title_permissions_change();
 
 -- 5. Extend member link guard to protect DELETE, cross-group moves of linked members, and self title changes.
 CREATE OR REPLACE FUNCTION public.guard_member_profile_link() RETURNS trigger
@@ -314,15 +370,19 @@ $$;
 
 -- 8. Least-privilege read policies and table/function grants for anon and authenticated.
 DROP POLICY IF EXISTS "public read" ON public.roles;
+DROP POLICY IF EXISTS "authenticated read" ON public.roles;
 CREATE POLICY "authenticated read" ON public.roles FOR SELECT TO authenticated USING (true);
 
 DROP POLICY IF EXISTS "public read" ON public.role_permissions;
+DROP POLICY IF EXISTS "authenticated read" ON public.role_permissions;
 CREATE POLICY "authenticated read" ON public.role_permissions FOR SELECT TO authenticated USING (true);
 
 DROP POLICY IF EXISTS "public read" ON public.member_titles;
+DROP POLICY IF EXISTS "authenticated read" ON public.member_titles;
 CREATE POLICY "authenticated read" ON public.member_titles FOR SELECT TO authenticated USING (true);
 
 DROP POLICY IF EXISTS "public read" ON public.title_permissions;
+DROP POLICY IF EXISTS "authenticated read" ON public.title_permissions;
 CREATE POLICY "authenticated read" ON public.title_permissions FOR SELECT TO authenticated USING (true);
 
 REVOKE ALL ON TABLE public.roles, public.role_permissions, public.member_titles, public.title_permissions, public.profiles FROM anon;

@@ -76,6 +76,7 @@ BEGIN
   INSERT INTO public.role_permissions (role_id, permission_key)
   VALUES
     (v_role_mgr_role_id, 'role:manage'),
+    (v_role_mgr_role_id, 'court:manage'),
     (v_shuttle_role_id,  'shuttlecock:manage');
 
   UPDATE public.profiles SET role_id = v_admin_role_id    WHERE id = v_admin_uid;
@@ -237,14 +238,29 @@ BEGIN
     RAISE EXCEPTION 'Test 3a failed: is_admin=%, perm_count=%', v_is_admin, v_count;
   END IF;
 
-  -- 3b. Edit other non-admin role and replace permissions -> succeeds
+  -- 3b. CANNOT grant an unheld permission (shuttlecock:manage) on another role; rollback preserves prior perms
+  BEGIN
+    PERFORM public.save_role(
+      jsonb_build_object('id', v_other_role_id, 'name', 'Other Role Escalated', 'color', 'emerald', 'position', 6),
+      ARRAY['shuttlecock:manage']::text[]
+    );
+    RAISE EXCEPTION 'Test 3b-unheld failed: role:manage user granted unheld permission shuttlecock:manage';
+  EXCEPTION
+    WHEN raise_exception THEN
+      GET STACKED DIAGNOSTICS v_hint = PG_EXCEPTION_HINT;
+      IF v_hint <> 'cannot_grant_unheld_permission' THEN
+        RAISE EXCEPTION 'Test 3b-unheld unexpected hint: %', v_hint;
+      END IF;
+  END;
+
+  -- Replacing with a held permission (role:manage) succeeds
   PERFORM public.save_role(
     jsonb_build_object('id', v_other_role_id, 'name', 'Other Role Edited', 'color', 'emerald', 'position', 6),
-    ARRAY['shuttlecock:manage']::text[]
+    ARRAY['role:manage']::text[]
   );
   SELECT count(*) INTO v_count FROM public.role_permissions WHERE role_id = v_other_role_id;
   IF v_count <> 1 OR NOT EXISTS (
-    SELECT 1 FROM public.role_permissions WHERE role_id = v_other_role_id AND permission_key = 'shuttlecock:manage'
+    SELECT 1 FROM public.role_permissions WHERE role_id = v_other_role_id AND permission_key = 'role:manage'
   ) THEN
     RAISE EXCEPTION 'Test 3b failed: permissions not replaced cleanly';
   END IF;
@@ -499,7 +515,7 @@ BEGIN
   -- ===========================================================================
   -- TEST 5 (#5): save_member_title / save_role atomicity on invalid permission key
   -- ===========================================================================
-  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_role_mgr_uid, 'role', 'authenticated')::text, true);
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_admin_uid, 'role', 'authenticated')::text, true);
 
   -- 5a. New title with invalid permission rolls back both member_titles and title_permissions
   BEGIN
@@ -708,6 +724,50 @@ BEGIN
   PERFORM count(*) FROM public.members;
   PERFORM count(*) FROM public.courts;
   PERFORM count(*) FROM public.shuttlecocks;
+
+  -- ===========================================================================
+  -- TEST 8 (#2/#3 follow-up): title_permissions self-title & unheld-permission guard
+  -- ===========================================================================
+  RESET ROLE;
+  PERFORM set_config('request.jwt.claims', '', true);
+  INSERT INTO public.members (id, group_id, name, gender, title_id, profile_id, position)
+  VALUES ('test-member-role-mgr', v_group1_id, 'Role Mgr Member', 'MALE', v_plain_title_id, v_role_mgr_uid, 9);
+
+  SET LOCAL ROLE authenticated;
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_role_mgr_uid, 'role', 'authenticated')::text, true);
+
+  -- 8a. CANNOT insert title_permissions on a title the caller holds
+  BEGIN
+    INSERT INTO public.title_permissions (title_id, permission_key)
+    VALUES (v_plain_title_id, 'group:manage');
+    RAISE EXCEPTION 'Test 8a failed: role:manage user modified permissions on own held title';
+  EXCEPTION
+    WHEN raise_exception THEN
+      GET STACKED DIAGNOSTICS v_hint = PG_EXCEPTION_HINT;
+      IF v_hint <> 'self_title_permissions_locked' THEN
+        RAISE EXCEPTION 'Test 8a unexpected hint: %', v_hint;
+      END IF;
+  END;
+
+  -- 8b. CANNOT grant an unheld permission (session:write) on another title
+  BEGIN
+    INSERT INTO public.title_permissions (title_id, permission_key)
+    VALUES (v_mgr_title_id, 'session:write');
+    RAISE EXCEPTION 'Test 8b failed: role:manage user granted unheld session:write on title';
+  EXCEPTION
+    WHEN raise_exception THEN
+      GET STACKED DIAGNOSTICS v_hint = PG_EXCEPTION_HINT;
+      IF v_hint <> 'cannot_grant_unheld_permission' THEN
+        RAISE EXCEPTION 'Test 8b unexpected hint: %', v_hint;
+      END IF;
+  END;
+
+  -- 8c. Admin CAN modify title_permissions freely
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_admin_uid, 'role', 'authenticated')::text, true);
+  INSERT INTO public.title_permissions (title_id, permission_key)
+  VALUES (v_plain_title_id, 'session:write');
+  DELETE FROM public.title_permissions
+  WHERE title_id = v_plain_title_id AND permission_key = 'session:write';
 
   RESET ROLE;
   RAISE NOTICE 'ALL PERMISSION TESTS PASSED';

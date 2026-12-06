@@ -90,6 +90,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(undefined);
     queryClient.removeQueries({ queryKey: [EQueryKey.PROFILES] });
     queryClient.removeQueries({ queryKey: [EQueryKey.MEMBERSHIPS] });
+    queryClient.removeQueries({ queryKey: [EQueryKey.ROLES] });
+    queryClient.removeQueries({ queryKey: [EQueryKey.MEMBER_TITLES] });
     await queryClient.invalidateQueries();
   }, [queryClient]);
 
