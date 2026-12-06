@@ -54,3 +54,7 @@ supabase/backups/
 
 # Superpowers
 .superpowers/
+
+# Python cache (skills scripts)
+__pycache__/
+*.py[cod]

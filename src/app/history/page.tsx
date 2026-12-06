@@ -1,15 +1,18 @@
 'use client';
 
 import ReloadButton from '@/components/common/ReloadButton';
+import { Switch } from '@/components/ui/switch';
+import { TSession } from '@/types/session.type';
 import { cn } from 'cn';
+import { useId } from 'react';
 import { HistoryAllSettled, HistoryEmpty, HistorySkeleton } from './components/HistoryEmptyStates';
 import HistoryMonthHeader from './components/HistoryMonthHeader';
 import HistorySessionCard from './components/HistorySessionCard';
 import { useHistoryPage } from './hook/use-history-page';
 import { ALL_GROUPS, TGroupFilterOption } from './utils/filter.util';
-import { TSession } from '@/types/session.type';
 
 export default function HistoryPage() {
+  const unsettledSwitchId = useId();
   const {
     cloudOnline,
     loading,
@@ -42,7 +45,7 @@ export default function HistoryPage() {
       </div>
 
       {totalCount > 0 && (
-        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           {filterOptions.length > 1 && (
             <fieldset className="flex min-w-0 flex-wrap gap-1.5">
               <legend className="sr-only">Lọc theo nhóm</legend>
@@ -71,19 +74,34 @@ export default function HistoryPage() {
               ))}
             </fieldset>
           )}
-          <button
-            type="button"
-            onClick={toggleUnsettledOnly}
-            aria-pressed={unsettledOnly}
+          <label
+            htmlFor={unsettledSwitchId}
             className={cn(
-              'min-h-10 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600 sm:min-h-0 sm:py-1',
+              'inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors select-none sm:min-h-0 sm:py-1',
+              filterOptions.length > 1 && 'sm:ml-auto',
               unsettledOnly
-                ? 'border-amber-600 bg-amber-600 text-white'
-                : 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100',
+                ? 'border-amber-300 bg-amber-50 text-amber-900'
+                : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50',
             )}
           >
-            Chưa thu đủ ({unsettledCount})
-          </button>
+            <Switch
+              id={unsettledSwitchId}
+              checked={unsettledOnly}
+              onCheckedChange={toggleUnsettledOnly}
+              className="cursor-pointer data-checked:bg-amber-600"
+            />
+            <span>Chưa thu đủ</span>
+            {unsettledCount > 0 && (
+              <span
+                className={cn(
+                  'rounded-md px-1.5 py-0.5 text-[11px] leading-none font-semibold tabular-nums',
+                  unsettledOnly ? 'bg-amber-600 text-white' : 'bg-amber-100 text-amber-800',
+                )}
+              >
+                {unsettledCount}
+              </span>
+            )}
+          </label>
         </div>
       )}
 
