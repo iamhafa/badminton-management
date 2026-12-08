@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { asAccount, asGroup, asRole, asSession, defineAbilityFor } from './ability.ts';
 
+// Năm khóa toàn hệ thống mà `AuthProvider` truyền cho Admin (test không import được `@/`).
+const ADMIN_KEYS = ['group:admin', 'court:manage', 'shuttlecock:manage', 'title:manage', 'role:manage'] as const;
+
 describe('defineAbilityFor', () => {
   it('denies anonymous users from creating, updating, or deleting any subject', () => {
     const ability = defineAbilityFor({
@@ -24,37 +27,52 @@ describe('defineAbilityFor', () => {
     assert.equal(ability.can('update', 'Member', 'profile_id'), false);
   });
 
-  it('grants admin full access except self role change and editing/deleting admin role', () => {
+  it('grants admin only system rights and no session rights', () => {
     const ability = defineAbilityFor({
       userId: 'u-admin',
       roleId: 'r-admin',
       isAdmin: true,
-      rolePermissionKeys: [],
+      rolePermissionKeys: ADMIN_KEYS,
       memberships: [],
     });
-
     const adminRole = asRole({ id: 'r-admin', is_admin: true });
     const otherRole = asRole({ id: 'r-mod', is_admin: false });
-
-    assert.equal(ability.can('manage', 'all'), true);
+    assert.equal(ability.can('manage', 'all'), false);
     assert.equal(ability.can('create', 'Group'), true);
+    assert.equal(ability.can('delete', asGroup({ id: 'g1' })), true);
     assert.equal(ability.can('update', 'Member', 'profile_id'), true);
+    assert.equal(ability.can('update', 'Court'), true);
+    assert.equal(ability.can('update', 'Shuttlecock'), true);
+    assert.equal(ability.can('update', 'MemberTitle'), true);
     assert.equal(ability.can('assign', adminRole), true);
     assert.equal(ability.can('update', otherRole), true);
     assert.equal(ability.can('delete', otherRole), true);
+    assert.equal(ability.can('create', 'Session'), false);
+    assert.equal(ability.can('create', asSession({ group_id: 'g1' })), false);
+    assert.equal(ability.can('markPaid', asSession({ group_id: 'g1' })), false);
+    assert.equal(ability.can('update', asSession({ group_id: null })), false);
     assert.equal(ability.can('update', asAccount({ id: 'u-other', roles: { is_admin: true } as never }), 'role_id'), true);
-
     assert.equal(ability.can('update', asAccount({ id: 'u-admin', roles: undefined }), 'role_id'), false);
     assert.equal(
       ability.relevantRuleFor('update', asAccount({ id: 'u-admin', roles: undefined }), 'role_id')?.reason,
       'Bạn không thể tự đổi vai trò của chính mình.',
     );
-
     assert.equal(ability.can('update', adminRole), false);
     assert.equal(ability.relevantRuleFor('update', adminRole)?.reason, 'Vai trò Quản trị viên không thể chỉnh sửa hay xóa.');
-
     assert.equal(ability.can('delete', adminRole), false);
     assert.equal(ability.relevantRuleFor('delete', adminRole)?.reason, 'Vai trò Quản trị viên không thể chỉnh sửa hay xóa.');
+  });
+
+  it('admin linked as leader gets session rights only in that group', () => {
+    const ability = defineAbilityFor({
+      userId: 'u-admin',
+      roleId: 'r-admin',
+      isAdmin: true,
+      rolePermissionKeys: ADMIN_KEYS,
+      memberships: [{ groupId: 'g2', titlePermissionKeys: ['group:manage', 'session:write', 'payment:mark'] }],
+    });
+    assert.equal(ability.can('create', asSession({ group_id: 'g2' })), true);
+    assert.equal(ability.can('create', asSession({ group_id: 'g1' })), false);
   });
 
   it('allows non-admin with role:manage to manage other non-admin roles while enforcing role and admin guards', () => {
@@ -100,6 +118,46 @@ describe('defineAbilityFor', () => {
     assert.equal(ability.can('update', asAccount({ id: 'u-admin', roles: { is_admin: true } as never }), 'role_id'), false);
     assert.equal(ability.can('update', asAccount({ id: 'u-mod', roles: { is_admin: false } as never }), 'role_id'), false);
     assert.equal(ability.can('update', 'Member', 'profile_id'), false);
+    assert.equal(ability.can('update', 'MemberTitle'), false);
+  });
+
+  it('title:manage manages titles only', () => {
+    const ability = defineAbilityFor({
+      userId: 'u-title',
+      roleId: 'r-title',
+      isAdmin: false,
+      rolePermissionKeys: ['title:manage'],
+      memberships: [],
+    });
+    assert.equal(ability.can('update', 'MemberTitle'), true);
+    assert.equal(ability.can('update', 'Role'), false);
+    assert.equal(ability.can('update', 'Account', 'role_id'), false);
+  });
+
+  it('group:admin alone manages every group but cannot link or operate sessions', () => {
+    const ability = defineAbilityFor({
+      userId: 'u-gadmin',
+      roleId: 'r-gadmin',
+      isAdmin: false,
+      rolePermissionKeys: ['group:admin'],
+      memberships: [],
+    });
+    assert.equal(ability.can('create', 'Group'), true);
+    assert.equal(ability.can('update', asGroup({ id: 'g9' })), true);
+    assert.equal(ability.can('delete', asGroup({ id: 'g9' })), true);
+    assert.equal(ability.can('update', 'Member', 'profile_id'), false);
+    assert.equal(ability.can('create', asSession({ group_id: 'g9' })), false);
+  });
+
+  it('group:admin with role:manage grants the link right', () => {
+    const ability = defineAbilityFor({
+      userId: 'u-linker',
+      roleId: 'r-linker',
+      isAdmin: false,
+      rolePermissionKeys: ['group:admin', 'role:manage'],
+      memberships: [],
+    });
+    assert.equal(ability.can('update', 'Member', 'profile_id'), true);
   });
 
   it('scopes group-level title permissions strictly to matching group_id and excludes orphaned sessions', () => {
@@ -115,6 +173,7 @@ describe('defineAbilityFor', () => {
     });
 
     assert.equal(ability.can('update', asGroup({ id: 'g1' })), true);
+    assert.equal(ability.can('delete', asGroup({ id: 'g1' })), false);
     assert.equal(ability.can('create', 'Group'), false);
     assert.equal(ability.can('update', asGroup({ id: 'g2' })), false);
 
@@ -128,18 +187,16 @@ describe('defineAbilityFor', () => {
     assert.equal(ability.can('markPaid', asSession({ group_id: null })), false);
   });
 
-  it('grants system-role group permissions across all groups including orphaned sessions', () => {
+  it('ignores group-scope keys held by a system role', () => {
     const ability = defineAbilityFor({
       userId: 'u-sys',
       roleId: 'r-sys',
       isAdmin: false,
-      rolePermissionKeys: ['session:write'],
+      rolePermissionKeys: ['group:manage', 'session:write', 'payment:mark'],
       memberships: [],
     });
-
-    assert.equal(ability.can('create', asSession({ group_id: 'g1' })), true);
-    assert.equal(ability.can('update', asSession({ group_id: null })), true);
-    assert.equal(ability.can('delete', asSession({ group_id: null })), true);
-    assert.equal(ability.can('markPaid', asSession({ group_id: null })), true);
+    assert.equal(ability.can('update', asGroup({ id: 'g1' })), false);
+    assert.equal(ability.can('create', asSession({ group_id: 'g1' })), false);
+    assert.equal(ability.can('markPaid', asSession({ group_id: null })), false);
   });
 });

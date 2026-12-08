@@ -15,7 +15,7 @@ interface SettingsGroupMemberRowProps {
   disabled: boolean;
   /** Có `group:manage` trên nhóm này; không có thì ẩn menu sửa / xóa. */
   canManage: boolean;
-  /** Được xóa thành viên này (ẩn "Xóa khỏi nhóm" khi đã liên kết và người dùng không phải Admin). */
+  /** Được xóa thành viên này (ẩn "Xóa khỏi nhóm" khi đã liên kết và người dùng không có quyền liên kết `group:admin` + `role:manage`). */
   canDelete: boolean;
   onEdit: () => void;
   onDelete: () => void;

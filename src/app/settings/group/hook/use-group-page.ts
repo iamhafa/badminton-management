@@ -8,8 +8,10 @@ import { useQuerySessions } from '@/hook/use-query-session';
 import { confirm } from '@/stores/confirm.store';
 import { ConnectionState, useConnectionStore } from '@/stores/connection.store';
 import type { TGroup, TGroupSave } from '@/types/group.type';
+import type { TMember } from '@/types/player.type';
 import { nowIso } from '@/utils/date.util';
 import { errorMessage } from '@/utils/error.util';
+import { isNil, some } from 'lodash';
 import { useRouter } from 'next/navigation';
 import { useBoolean } from 'usehooks-ts';
 import type { GroupDraft } from '../schema/group.schema';
@@ -33,12 +35,18 @@ export function useGroupsPage() {
   const { value: creating, setTrue: openCreating, setFalse: closeForm } = useBoolean(false);
   const disabled: boolean = !cloudOnline;
 
-  /** Chỉ Admin tạo được nhóm. */
+  /** Chỉ người có quyền quản trị nhóm mới được tạo nhóm. */
   const canCreateGroup: boolean = ability.can('create', 'Group');
 
-  /** Có `group:manage` trên đúng nhóm này (sửa/xóa nhóm, quản lý thành viên). */
-  function canManageGroup(groupId: string): boolean {
-    return ability.can('update', asGroup({ id: groupId }));
+  /** Liên kết tài khoản với thành viên (`members.profile_id`): cần cả `group:admin` và `role:manage`. */
+  const canLinkMembers: boolean = ability.can('update', 'Member', 'profile_id');
+  /**
+   * Xóa được nhóm này: cần `group:admin` (`group:manage` chỉ sửa nhóm). Nếu nhóm có thành viên đã liên kết
+   * tài khoản thì còn cần quyền liên kết, vì xóa nhóm sẽ xóa luôn các thành viên đó (DB chặn bằng trigger).
+   */
+  function canDeleteGroup(group: TGroup): boolean {
+    const hasLinkedMember: boolean = some(group.members, (m: TMember) => !isNil(m.profile_id));
+    return ability.can('delete', asGroup({ id: group.id })) && (!hasLinkedMember || canLinkMembers);
   }
 
   function duplicateNameError(name: string, exceptId?: string): string | null {
@@ -48,7 +56,7 @@ export function useGroupsPage() {
   }
 
   async function handleCreate(draft: GroupDraft): Promise<string | null> {
-    if (!canCreateGroup) return 'Chỉ quản trị viên mới được tạo nhóm.';
+    if (!canCreateGroup) return 'Chỉ người có quyền quản trị nhóm mới được tạo nhóm.';
     const dupError = duplicateNameError(draft.name);
     if (dupError) return dupError;
     const now = nowIso();
@@ -77,7 +85,7 @@ export function useGroupsPage() {
   }
 
   async function handleDelete(group: TGroup): Promise<void> {
-    if (!canManageGroup(group.id)) return;
+    if (!canDeleteGroup(group)) return;
     if (!(await confirm(deleteGroupConfirmOptions(group, sessionCountOf(group.id))))) return;
     try {
       await deleteGroup(group.id);
@@ -100,7 +108,7 @@ export function useGroupsPage() {
     loadErrorMessage,
     creating,
     canCreateGroup,
-    canManageGroup,
+    canDeleteGroup,
     openCreating,
     closeForm,
     courtName,

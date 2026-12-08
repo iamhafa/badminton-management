@@ -13,7 +13,7 @@ import type { TGroupSave } from '@/types/group.type';
 import type { TMemberTitle } from '@/types/member-title.type';
 import type { TMember, TMemberDraft } from '@/types/player.type';
 import { errorMessage } from '@/utils/error.util';
-import { isEmpty, isNil } from 'lodash';
+import { isEmpty, isNil, some } from 'lodash';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import type { GroupDraft } from '../schema/group.schema';
@@ -30,9 +30,9 @@ export function useGroupDetailPage() {
   const searchParams = useSearchParams();
   const { user } = useAuth();
   const ability = useAppAbility();
-  /** Có `group:manage` trên đúng nhóm này (sửa/xóa nhóm, quản lý thành viên). */
+  /** Có `group:manage` trên đúng nhóm này (sửa nhóm, quản lý thành viên). */
   const canManage: boolean = ability.can('update', asGroup({ id: groupId }));
-  /** Liên kết tài khoản với thành viên (`members.profile_id`): chỉ Admin có quy tắc này. */
+  /** Liên kết tài khoản với thành viên (`members.profile_id`): cần cả `group:admin` và `role:manage`. */
   const canLinkMembers: boolean = ability.can('update', 'Member', 'profile_id');
 
   function canDeleteMember(member: TMember): boolean {
@@ -55,6 +55,12 @@ export function useGroupDetailPage() {
   const loading: boolean = groupsPending || courtsPending || titlesPending || sessionsPending;
   const group = useMemo(() => groups.find((g) => g.id === groupId), [groups, groupId]);
   const members: TMember[] = useMemo(() => group?.members ?? [], [group]);
+  /**
+   * Xóa được nhóm này: cần `group:admin`. Nếu nhóm có thành viên đã liên kết tài khoản thì còn cần quyền liên kết,
+   * vì xóa nhóm sẽ xóa luôn các thành viên đó (DB chặn bằng trigger).
+   */
+  const canDelete: boolean =
+    ability.can('delete', asGroup({ id: groupId })) && (!some(members, (m: TMember) => !isNil(m.profile_id)) || canLinkMembers);
 
   /** Khóa các menu "⋯" và nút thêm: mất kết nối, đang lưu hoặc đang xóa. */
   const disabled: boolean = !cloudOnline || saving || deleteGroupPending;
@@ -122,7 +128,7 @@ export function useGroupDetailPage() {
   }
 
   async function handleDelete(): Promise<void> {
-    if (!group || !canManage) return;
+    if (!group || !canDelete) return;
     const sessionCount: number = sessions.filter((s) => s.group_id === group.id).length;
     if (!(await confirm(deleteGroupConfirmOptions(group, sessionCount)))) return;
     try {
@@ -213,6 +219,7 @@ export function useGroupDetailPage() {
     linkedEmailByMemberId,
     sessionCount,
     canManage,
+    canDelete,
     canDeleteMember,
     canEditMemberTitle,
     cloudOnline,

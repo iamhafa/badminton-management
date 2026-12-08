@@ -26,7 +26,7 @@ const nextConfig: NextConfig = {
     },
     {
       source: '/settings',
-      destination: '/settings/groups',
+      destination: '/settings/group',
       permanent: false,
     },
   ],

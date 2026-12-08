@@ -21,7 +21,7 @@ interface SettingsAccountLinkFormProps {
   onCancel: () => void;
 }
 
-/** Form liên kết tài khoản với một thành viên chưa có liên kết trong một nhóm, mở inline dưới dòng tài khoản. Chỉ Admin dùng. */
+/** Form liên kết tài khoản với một thành viên chưa có liên kết trong một nhóm, mở inline dưới dòng tài khoản. Cần `group:admin` và `role:manage`. */
 export default function SettingsAccountLinkForm({
   email,
   groups,

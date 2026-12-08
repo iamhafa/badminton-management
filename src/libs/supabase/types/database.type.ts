@@ -493,6 +493,7 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      can_link_members: { Args: Record<PropertyKey, never>; Returns: boolean };
       has_group_permission: { Args: { p_group_id: string; p_permission: string }; Returns: boolean };
       has_permission: { Args: { p_permission: string }; Returns: boolean };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };

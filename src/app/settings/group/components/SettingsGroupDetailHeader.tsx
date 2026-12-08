@@ -20,8 +20,10 @@ interface SettingsGroupDetailHeaderProps {
   sessionCount: number;
   /** Khóa menu "⋯" (mất kết nối, đang lưu...). */
   disabled: boolean;
-  /** Có `group:manage` trên nhóm này; không có thì ẩn menu sửa / xóa. */
+  /** Có `group:manage` trên nhóm này; không có thì ẩn "Sửa thông tin nhóm". */
   canManage: boolean;
+  /** Xóa được nhóm này (`group:admin`); không có thì ẩn "Xóa nhóm". */
+  canDelete: boolean;
   onEdit: () => void;
   onDelete: () => void;
 }
@@ -33,6 +35,7 @@ export default function SettingsGroupDetailHeader({
   sessionCount,
   disabled,
   canManage,
+  canDelete,
   onEdit,
   onDelete,
 }: SettingsGroupDetailHeaderProps) {
@@ -43,7 +46,7 @@ export default function SettingsGroupDetailHeader({
     <div className="flex flex-col gap-1.5">
       <div className="flex min-w-0 items-start justify-between gap-2">
         <h2 className="min-w-0 pt-1.5 text-lg font-semibold wrap-anywhere sm:pt-1">{group.name}</h2>
-        {canManage && (
+        {(canManage || canDelete) && (
           <DropdownMenu>
             <DropdownMenuTrigger
               disabled={disabled}
@@ -53,13 +56,19 @@ export default function SettingsGroupDetailHeader({
               <Ellipsis className="size-5" aria-hidden />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-max">
-              <DropdownMenuItem onClick={onEdit}>
-                <Pencil aria-hidden /> Sửa thông tin nhóm
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem variant="destructive" onClick={onDelete}>
-                <Trash2 aria-hidden /> Xóa nhóm
-              </DropdownMenuItem>
+              {canManage && (
+                <DropdownMenuItem onClick={onEdit}>
+                  <Pencil aria-hidden /> Sửa thông tin nhóm
+                </DropdownMenuItem>
+              )}
+              {canDelete && (
+                <>
+                  {canManage && <DropdownMenuSeparator />}
+                  <DropdownMenuItem variant="destructive" onClick={onDelete}>
+                    <Trash2 aria-hidden /> Xóa nhóm
+                  </DropdownMenuItem>
+                </>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
         )}

@@ -59,7 +59,7 @@ src/
 │   │
 │   └── settings/                           # /settings/*
 │       ├── layout.tsx                      # Settings container layout
-│       ├── groups/                         # /settings/groups and /settings/groups/[id]
+│       ├── group/                          # /settings/group and /settings/group/[id]
 │       │   ├── layout.tsx                  # PermissionGuard (update Group)
 │       │   ├── page.tsx                    # Group summary list + create group
 │       │   ├── [id]/page.tsx               # Group detail: edit settings, delete, manage members
@@ -67,33 +67,33 @@ src/
 │       │   ├── components/                 # SettingsGroupRow, SettingsGroupForm, SettingsGroupDetailHeader, SettingsGroupMemberForm, SettingsGroupMemberRow
 │       │   ├── utils/                      # draft.util.ts, delete-group.util.ts
 │       │   └── schema/                     # group.schema.ts, member.schema.ts (title_id)
-│       ├── titles/                         # /settings/titles ("Chức danh": member_titles + title_permissions)
+│       ├── title/                          # /settings/title ("Chức danh": member_titles + title_permissions)
 │       │   ├── layout.tsx                  # PermissionGuard (update MemberTitle)
 │       │   ├── page.tsx
 │       │   ├── hook/use-titles-page.ts
 │       │   ├── components/                 # SettingsTitleRow, SettingsTitleForm
 │       │   ├── utils/draft.util.ts
 │       │   └── schema/title.schema.ts
-│       ├── roles/                          # /settings/roles ("Phân quyền": vai trò hệ thống + role_permissions)
+│       ├── role/                           # /settings/role ("Phân quyền": vai trò hệ thống + role_permissions)
 │       │   ├── layout.tsx                  # PermissionGuard (update Role)
 │       │   ├── page.tsx
 │       │   ├── hook/use-role-page.ts
 │       │   ├── components/                 # SettingsRoleRow, SettingsRoleForm
 │       │   ├── utils/draft.util.ts
 │       │   └── schema/role.schema.ts
-│       ├── accounts/                       # /settings/accounts (tài khoản: đổi vai trò hệ thống, liên kết thành viên)
+│       ├── account/                        # /settings/account (tài khoản: đổi vai trò hệ thống, liên kết thành viên)
 │       │   ├── layout.tsx                  # PermissionGuard (update Account)
 │       │   ├── page.tsx
 │       │   ├── hook/use-account-page.ts
 │       │   ├── components/                 # SettingsAccountRow, SettingsAccountRoleForm, SettingsAccountLinkForm
 │       │   └── utils/link.util.ts          # hasDuplicateLink, lọc thành viên chưa liên kết
-│       ├── courts/                         # /settings/courts
+│       ├── court/                          # /settings/court
 │       │   ├── layout.tsx                  # PermissionGuard (update Court)
 │       │   ├── page.tsx
 │       │   ├── hook/use-courts-page.ts
 │       │   ├── components/                 # SettingsCourtRow, SettingsCourtForm
 │       │   └── schema/court.schema.ts
-│       └── shuttlecocks/                   # /settings/shuttlecocks
+│       └── shuttlecock/                    # /settings/shuttlecock
 │           ├── layout.tsx                  # PermissionGuard (update Shuttlecock)
 │           ├── page.tsx
 │           ├── hook/use-shuttlecocks-page.ts
@@ -255,34 +255,49 @@ Supabase (Postgres, REST via PostgREST)
 
 Two separate concepts, never mixed:
 
-- **Chức danh (title)**: `member_titles` (name, color, icon, position). Shared by all groups, assigned to a group member through `members.title_id` (`on delete set null`). Its permissions are rows of `title_permissions (title_id, permission_key)`. Only the three group-scope keys are allowed. Managed at `/settings/titles`.
-- **Vai trò hệ thống (system role)**: `roles` (name, color, icon, position, `is_admin`), assigned to a login account through `profiles.role_id`. Its permissions are rows of `role_permissions (role_id, permission_key)`, any of the six keys. The row with `is_admin = true` (Quản trị viên) is locked in the UI and by trigger. Managed at `/settings/roles` ("Phân quyền"); the account-to-role assignment is at `/settings/accounts`.
+- **Chức danh (title)**: `member_titles` (name, color, icon, position). Shared by all groups, assigned to a group member through `members.title_id` (`on delete set null`). Its permissions are rows of `title_permissions (title_id, permission_key)`. Only the three group-scope keys are allowed. Managed at `/settings/title`.
+- **Vai trò hệ thống (system role)**: `roles` (name, color, icon, position, `is_admin`), assigned to a login account through `profiles.role_id`. Its permissions are rows of `role_permissions (role_id, permission_key)`, any of the five system keys (never a group key). The row with `is_admin = true` (Quản trị viên) holds the five system keys implicitly and is locked in the UI and by trigger. Managed at `/settings/role` ("Phân quyền"); the account-to-role assignment is at `/settings/account`.
 - `roles.permissions` and `members.role_id` no longer exist (dropped by migration `titles_and_permissions_contract`).
-- **Account-to-member link**: `members.profile_id` (`profiles.id`, `on delete set null`, `null` = not linked). A partial unique index `members_one_profile_per_group_idx (group_id, profile_id) where profile_id is not null` allows one linked member per account per group, but the same account may be linked in several groups. Only an admin can change `profile_id` (trigger `guard_member_profile_link`).
+- **Account-to-member link**: `members.profile_id` (`profiles.id`, `on delete set null`, `null` = not linked). A partial unique index `members_one_profile_per_group_idx (group_id, profile_id) where profile_id is not null` allows one linked member per account per group, but the same account may be linked in several groups. Only a user with the link right (see 6.2) can change `profile_id` (trigger `guard_member_profile_link`).
 - **Snapshots**: a saved session keeps `role` / `role_color` / `role_icon` on each `session_players` row, copied from the player's title at save time (`app/calculator/utils/title-snapshot.util.ts`). History and Statistic read only the snapshot, so later title changes do not rewrite old sessions.
 
 ### 6.2. Permission catalog (two places)
 
-- There is **no `permissions` table**. The catalog is the constant `PERMISSION_CATALOG` in `src/types/permission.type.ts` (`key`, `label`, `description`, `scope`). `PermissionKey`, `PermissionScope`, `ALL_PERMISSION_KEYS` and `GROUP_PERMISSION_KEYS` are derived from it. Screens read labels and scopes from this constant, not from a query.
+- There is **no `permissions` table**. The catalog is the constant `PERMISSION_CATALOG` in `src/types/permission.type.ts` (`key`, `label`, `description`, `scope`). `PermissionKey`, `PermissionScope`, `ALL_PERMISSION_KEYS`, `GROUP_PERMISSION_KEYS` and `GLOBAL_PERMISSION_KEYS` are derived from it. Screens read labels and scopes from this constant, not from a query.
 - Keys and scope:
-  - `scope = 'group'` (assignable to titles and roles): `group:manage`, `session:write`, `payment:mark`.
-  - `scope = 'global'` (roles only): `court:manage`, `shuttlecock:manage`, `role:manage`.
-- In the database, `permission_key` is `text` with a `check`: `title_permissions_permission_key_check` (the three group keys) and `role_permissions_permission_key_check` (all six keys).
+
+  | Key                  | Scope  | Assigned to | Allows                                                                                          |
+  | -------------------- | ------ | ----------- | ----------------------------------------------------------------------------------------------- |
+  | `group:admin`        | global | role        | Create and delete groups; edit every group, its members and their titles.                       |
+  | `court:manage`       | global | role        | Add, edit, delete courts.                                                                       |
+  | `shuttlecock:manage` | global | role        | Add, edit, delete shuttlecocks; set the default.                                                |
+  | `title:manage`       | global | role        | Add, edit, delete titles and their permissions.                                                 |
+  | `role:manage`        | global | role        | Add, edit, delete roles and their permissions; assign roles to accounts. Does not cover titles. |
+  | `group:manage`       | group  | title       | Edit own group (name, female cap, default court) and its members and their titles. Not delete.  |
+  | `session:write`      | group  | title       | Calculate and save sessions, delete sessions, change the prepayer, mark payments.               |
+  | `payment:mark`       | group  | title       | Mark or unmark payments.                                                                        |
+
+- Roles take only the five global keys, titles only the three group keys. The admin role holds the five global keys and no group key; an admin does group work only through the title of a member it is linked to, in that group only.
+- **Link right**: linking or unlinking an account to a member, deleting a linked member, or moving it to another group needs **both** `group:admin` and `role:manage` (SQL `can_link_members()`). There is no separate key. Holders of the link right are also exempt from the "own title" locks (see 6.3).
+- In the database, `permission_key` is `text` with a `check`: `title_permissions_permission_key_check` (the three group keys) and `role_permissions_permission_key_check` (the five global keys).
 - The key list therefore lives in **two places**: the TypeScript catalog and the SQL `check` constraints. Adding or renaming a key needs both a new migration (replace the constraints) and a catalog edit. There is no automated check between the two; the duplication is accepted.
 
 ### 6.3. Permission functions and RLS
 
-- `has_permission(p_permission text)`: true when the current user's role `is_admin`, or `role_permissions` of that role contains the key.
-- `has_group_permission(p_permission text, p_group_id text)`: true when `has_permission(p_permission)` (a role permission applies to every group), or the user is linked to a member of `p_group_id` whose title has the key in `title_permissions`. Both functions are `security definer`, `stable`, `set search_path = ''`, and return `false` without a login. `is_admin()` is the helper for admin-only rules.
+- `has_permission(p_permission text)`: true when `role_permissions` of the current user's role contains the key, or the role `is_admin` **and** the key is one of the five global keys. Admin does not pass for group keys.
+- `has_group_permission(p_permission text, p_group_id text)`: true when the user is linked to a member of `p_group_id` whose title has the key in `title_permissions`. Only for `group:manage` it is also true when `has_permission('group:admin')`. It no longer falls back to `has_permission(p_permission)`.
+- `can_link_members()`: the link right, `has_permission('group:admin') and has_permission('role:manage')`. Executable by `authenticated` and `service_role` only.
+- All three functions are `security definer`, `stable`, `set search_path = ''`, and return `false` without a login. `is_admin()` only identifies the admin role (who may assign the admin role, and the admin role lock).
 - RLS (all tables publicly readable; writes are for the `authenticated` role):
-  - `groups`: insert only `is_admin()`; update and delete need `group:manage` on that group.
+  - `groups`: insert (`groups insert by group admin`) and delete (`groups delete by group admin`) need `group:admin`; update needs `group:manage` on that group (which `group:admin` also grants).
   - `members`: all writes need `group:manage` on `group_id`.
-  - `sessions`: insert, update and delete need `session:write` on `group_id`.
+  - `sessions`: insert, update and delete need `session:write` on `group_id`. A session whose group was deleted (`group_id = null`) cannot be edited by anyone.
   - `session_players`: insert and delete need `session:write`; update needs `payment:mark` or `session:write`, always checked against the `group_id` of the parent session.
   - `courts`, `shuttlecocks`: `court:manage` / `shuttlecock:manage` (global).
-  - `roles`, `role_permissions`, `member_titles`, `title_permissions`: `role:manage` (global).
-- Guard triggers: `guard_roles_change` (system role cannot be created, edited or deleted from a login; a user cannot delete the role they hold), `guard_profile_role_change` (no changing your own role; only an admin assigns or removes the admin role), `guard_member_profile_link` (only an admin changes `members.profile_id`).
-- Data migration and seeding (copying titles, assigning roles) are manual SQL scripts, not part of migrations. Migrations contain structure only.
+  - `roles`, `role_permissions`: `role:manage` (global).
+  - `member_titles`, `title_permissions`: `title:manage` (global).
+- Guard triggers: `guard_roles_change` (system role cannot be created, edited or deleted from a login; a user cannot delete the role they hold), `guard_profile_role_change` (no changing your own role; only an admin assigns or removes the admin role), `guard_member_profile_link` (only the link right changes `members.profile_id`, deletes a linked member or moves it to another group; nobody changes their own title except with the link right), `guard_role_permissions_change` (no editing the admin role's or your own role's keys; non-admins grant only keys they hold), `guard_title_permissions_change` (no editing the keys of a title you hold in any group, except with the link right; there is no "only keys you hold" rule for titles).
+- Data migration and seeding (copying titles, assigning roles) are manual SQL scripts, not part of migrations. Migrations contain structure only, with one exception: `role_separation` adds `title:manage` to every role holding `role:manage` and deletes group keys from `role_permissions` before replacing the check constraint (group keys are not converted to `group:admin`).
 
 ### 6.4. CASL model (client)
 
@@ -290,38 +305,40 @@ The ability follows the CASL guide: **actions are verbs, subjects are domain ent
 
 - `AppAbilities` lists the **valid (action, subject) pairs** ("Safer permissions inference" in the CASL TypeScript guide), so a wrong pair does not compile in `ability.can`, `can`/`cannot`, `<Can>` or `PermissionGuard`:
 
-  | Subject | Actions | Instance type (conditions) | Fields |
-  |---|---|---|---|
-  | `all` | `manage` | | |
-  | `Court`, `Shuttlecock`, `MemberTitle` | `manage`, `create`, `update`, `delete` | | |
-  | `Role` | same + `assign` (give this role to an account) | `RoleSubject` = `{ id, is_admin }`, `asRole` | |
-  | `Account` | `manage`, `update` | `AccountSubject` = `{ id, is_admin }` (holds the admin role), `asAccount` | `role_id` |
-  | `Member` | `manage`, `update` | | `profile_id` (account link) |
-  | `Group` | `manage`, `create`, `update`, `delete` | `GroupSubject` = `{ id }`, `asGroup` | |
-  | `Session` | same + `markPaid` | `SessionSubject` = `{ group_id }`, `asSession` | |
+  | Subject                               | Actions                                        | Instance type (conditions)                                                | Fields                      |
+  | ------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------- | --------------------------- |
+  | `all`                                 | `manage`                                       |                                                                           |                             |
+  | `Court`, `Shuttlecock`, `MemberTitle` | `manage`, `create`, `update`, `delete`         |                                                                           |                             |
+  | `Role`                                | same + `assign` (give this role to an account) | `RoleSubject` = `{ id, is_admin }`, `asRole`                              |                             |
+  | `Account`                             | `manage`, `update`                             | `AccountSubject` = `{ id, is_admin }` (holds the admin role), `asAccount` | `role_id`                   |
+  | `Member`                              | `manage`, `update`                             |                                                                           | `profile_id` (account link) |
+  | `Group`                               | `manage`, `create`, `update`, `delete`         | `GroupSubject` = `{ id }`, `asGroup`                                      |                             |
+  | `Session`                             | same + `markPaid`                              | `SessionSubject` = `{ group_id }`, `asSession`                            |                             |
 
   `manage` and `all` are CASL keywords (any action, any subject).
+
 - Key to rule mapping (must match RLS):
 
-  | Source                                       | Rule                                                                              |
-  | -------------------------------------------- | --------------------------------------------------------------------------------- |
-  | `roles.is_admin`                             | `can('manage', 'all')` (only Admin can `create Group` and link accounts)          |
-  | `court:manage` / `shuttlecock:manage` (role) | `can('manage', 'Court')` / `can('manage', 'Shuttlecock')`                         |
-  | `role:manage` (role)                         | `can('manage', ['Role', 'MemberTitle'])`, `can('update', 'Account', ['role_id'])`, then `cannot('assign', 'Role', { is_admin: true })` and `cannot('update', 'Account', ['role_id'], { is_admin: true })` with `.because(...)` |
-  | signed-in account (also Admin)               | `cannot('update', 'Account', ['role_id'], { id: userId }).because(...)` (no changing your own role) |
-  | account link (`members.profile_id`)          | no rule except Admin's `manage all`: `ability.can('update', 'Member', 'profile_id')` |
-  | `group:manage`                               | `can(['update', 'delete'], 'Group', { id: { $in: groupIds } })`                   |
-  | `session:write`                              | `can('manage', 'Session', { group_id: { $in: groupIds } })` (includes `markPaid`) |
-  | `payment:mark`                               | `can('markPaid', 'Session', { group_id: { $in: groupIds } })`                     |
+  | Source                                | Rule                                                                                                                                                                                                                           |
+  | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+  | `group:admin` (role)                  | `can(['create', 'update', 'delete'], 'Group')`                                                                                                                                                                                 |
+  | `group:admin` **and** `role:manage`   | `can('update', 'Member', 'profile_id')` (account link, SQL `can_link_members()`)                                                                                                                                               |
+  | `court:manage` / `shuttlecock:manage` | `can('manage', 'Court')` / `can('manage', 'Shuttlecock')`                                                                                                                                                                      |
+  | `title:manage`                        | `can('manage', 'MemberTitle')`                                                                                                                                                                                                 |
+  | `role:manage`                         | `can('manage', 'Role')`, `can('update', 'Account', ['role_id'])`, then (non-Admin only) `cannot('assign', 'Role', { is_admin: true })` and `cannot('update', 'Account', ['role_id'], { is_admin: true })` with `.because(...)` |
+  | signed-in account (also Admin)        | `cannot('update', 'Account', ['role_id'], { id: userId }).because(...)` (no changing your own role)                                                                                                                            |
+  | `group:manage` (title)                | `can('update', 'Group', { id: { $in: groupIds } })` (no `delete`)                                                                                                                                                              |
+  | `session:write` (title)               | `can('manage', 'Session', { group_id: { $in: groupIds } })` (includes `markPaid`)                                                                                                                                              |
+  | `payment:mark` (title)                | `can('markPaid', 'Session', { group_id: { $in: groupIds } })`                                                                                                                                                                  |
 
-  For the three group keys, a key held by the system role gives the rule with **no condition** (every group, also sessions with `group_id = null`); a key held through titles gives the condition with the linked groups that carry it. No group means no rule.
+  There is no `manage all` rule, not even for Admin. The Admin role counts as holding every system key (`GLOBAL_PERMISSION_KEYS`); `AuthProvider` passes them as `rolePermissionKeys` when `roles.is_admin`, and `isAdmin` is only used for the Admin-role `cannot` rules. The three group keys are read only from `memberships` (the linked member's title in that group) and give the condition with the linked groups that carry it; group keys held by a system role are ignored. No group means no rule, so sessions with `group_id = null` match no group rule.
 
 - Checking a **subject type** (`ability.can('update', 'Group')`) asks "can I do this on at least one Group", so conditional rules pass. Checking an **instance** asks about that record. Instances are built with `asGroup(group)` / `asSession(session)` (`subject()` from CASL on a copy of the needed fields, so cached rows are not mutated). A plain object without them fails to compile, because CASL would detect it as `Object` and always deny.
 - The `cannot` rules mirror the triggers `guard_profile_role_change` and `guard_member_profile_link`. They come after the matching `can` (CASL lets later rules win) and carry a reason; the Accounts screen shows it with `ability.relevantRuleFor('update', asAccount(profile), 'role_id')?.reason`.
 - Accounts with no role and no membership get an empty ability. The database (`has_permission` / `has_group_permission` in RLS) stays the real enforcement.
 - `AuthProvider` loads the profile with its role and `role_permissions` (`ProfileApi.fetchByUserId`) and the account's memberships with title permissions (`ProfileApi.fetchMembershipsByUserId`), then calls `defineAbilityFor` and passes the ability to `AbilityProvider`. Components read it with `useAppAbility()` (typed `useAbility`) for logic and `<Can>` for JSX; `useAuth()` does not expose the ability.
-- `PermissionGuard I="…" a="…"` checks a subject type: `/calculator` `create Session`, `/settings/groups` `update Group`, `/settings/titles` `update MemberTitle`, `/settings/roles` `update Role`, `/settings/accounts` `update Account`, `/settings/courts` `update Court`, `/settings/shuttlecocks` `update Shuttlecock`. The sidebar uses the same checks through the typed `<Can>` exported from `@/auth` (`src/auth/casl/react.ts`, a `'use client'` file because `@casl/react` creates a React context).
-- Inside a page: group edit/delete and members `ability.can('update', asGroup(group))`; calculator group list `ability.can('create', asSession({ group_id }))`; History payment marks `ability.can('markPaid', asSession(bill))`; deleting a session and editing the prepayer `ability.can('update', asSession(bill))`; creating a group `ability.can('create', 'Group')`; Accounts: assignable roles `ability.can('assign', asRole(role))`, role change `ability.can('update', asAccount(profile), 'role_id')`, link/unlink `ability.can('update', 'Member', 'profile_id')`.
+- `PermissionGuard I="…" a="…"` checks a subject type: `/calculator` `create Session`, `/settings/group` `update Group`, `/settings/title` `update MemberTitle`, `/settings/role` `update Role`, `/settings/account` `update Account`, `/settings/court` `update Court`, `/settings/shuttlecock` `update Shuttlecock`. The sidebar uses the same checks through the typed `<Can>` exported from `@/auth` (`src/auth/casl/react.ts`, a `'use client'` file because `@casl/react` creates a React context).
+- Inside a page: group edit and members `ability.can('update', asGroup(group))`; group delete `ability.can('delete', asGroup(group))`; calculator group list `ability.can('create', asSession({ group_id }))`; History payment marks `ability.can('markPaid', asSession(bill))`; deleting a session and editing the prepayer `ability.can('update', asSession(bill))`; creating a group `ability.can('create', 'Group')`; Accounts: assignable roles `ability.can('assign', asRole(role))`, role change `ability.can('update', asAccount(profile), 'role_id')`, link/unlink `ability.can('update', 'Member', 'profile_id')`.
 
 ### 6.5. Types, forms and schemas
 
@@ -346,12 +363,12 @@ Routes:
 - `/calculator`: session cost calculation
 - `/history`: saved sessions
 - `/login`: email/password admin login
-- `/settings/groups`: group list (creating a group is admin only)
-- `/settings/groups/[id]`: group detail and members
-- `/settings/titles`: member titles (Chức danh) and their group-scope permissions
-- `/settings/roles`: system roles and permissions (Phân quyền)
-- `/settings/accounts`: login accounts, system role per account, account-to-member links
-- `/settings/courts`: courts
-- `/settings/shuttlecocks`: shuttlecock types and prices
+- `/settings/group`: group list (creating a group is admin only)
+- `/settings/group/[id]`: group detail and members
+- `/settings/title`: member titles (Chức danh) and their group-scope permissions
+- `/settings/role`: system roles and permissions (Phân quyền)
+- `/settings/account`: login accounts, system role per account, account-to-member links
+- `/settings/court`: courts
+- `/settings/shuttlecock`: shuttlecock types and prices
 
 `typedRoutes` is enabled, so `href` and `router.push()` are type-checked against these routes. Route types are generated by `next dev`, `next build` or `next typegen`.

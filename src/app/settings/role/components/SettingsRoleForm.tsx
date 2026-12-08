@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { ALL_PERMISSION_KEYS, PERMISSION_CATALOG, type PermissionKey, type PermissionScope } from '@/types/permission.type';
+import { GLOBAL_PERMISSION_KEYS, PERMISSION_CATALOG, type PermissionKey } from '@/types/permission.type';
 import type { RoleColor, RoleIcon } from '@/types/role.type';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { cn } from 'cn';
@@ -25,20 +25,8 @@ interface SettingsRoleFormProps {
   onCancel: () => void;
 }
 
-type PermissionItem = (typeof PERMISSION_CATALOG)[number];
-
-const SCOPE_LABELS: Record<PermissionScope, string> = {
-  group: 'Phạm vi nhóm',
-  global: 'Phạm vi toàn hệ thống',
-};
-
-const PERMISSION_GROUPS: { scope: PermissionScope; group: string; items: PermissionItem[] }[] = (
-  ['group', 'global'] as const
-).map((scope) => ({
-  scope,
-  group: SCOPE_LABELS[scope],
-  items: PERMISSION_CATALOG.filter((item) => item.scope === scope),
-}));
+/** Vai trò chỉ giữ khóa Phạm vi toàn hệ thống; quyền trong nhóm đi theo Chức danh. */
+const GLOBAL_PERMISSIONS = PERMISSION_CATALOG.filter((item) => item.scope === 'global');
 
 /** Form thêm/sửa vai trò, hiện inline khi bấm "Thêm vai trò" hoặc "Sửa vai trò". Escape để hủy, Ctrl/Cmd+Enter để lưu. */
 export default function SettingsRoleForm({ title, initial, submitLabel, disabled, onSubmit, onCancel }: SettingsRoleFormProps) {
@@ -68,8 +56,8 @@ export default function SettingsRoleForm({ title, initial, submitLabel, disabled
   }
 
   function handleSelectAllToggle(): void {
-    const allSelected = watchedPermissions.length === ALL_PERMISSION_KEYS.length;
-    const next: PermissionKey[] = allSelected ? [] : [...ALL_PERMISSION_KEYS];
+    const allSelected = watchedPermissions.length === GLOBAL_PERMISSION_KEYS.length;
+    const next: PermissionKey[] = allSelected ? [] : [...GLOBAL_PERMISSION_KEYS];
     setValue('permissions', next, { shouldValidate: true, shouldDirty: true });
   }
 
@@ -78,7 +66,7 @@ export default function SettingsRoleForm({ title, initial, submitLabel, disabled
     if (message) setError('name', { message });
   });
 
-  const allPermissionsSelected = watchedPermissions.length === ALL_PERMISSION_KEYS.length;
+  const allPermissionsSelected = watchedPermissions.length === GLOBAL_PERMISSION_KEYS.length;
 
   const nameEmpty: boolean = (watchedName ?? '').trim() === '';
 
@@ -136,11 +124,11 @@ export default function SettingsRoleForm({ title, initial, submitLabel, disabled
         onIconChange={(value) => setValue('icon', value, { shouldValidate: true, shouldDirty: true })}
       />
 
-      {/* Danh sách checkbox quyền hạn theo PERMISSION_CATALOG */}
+      {/* Danh sách checkbox các quyền phạm vi hệ thống (`GLOBAL_PERMISSION_KEYS`) trong PERMISSION_CATALOG */}
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-semibold text-gray-600">
-            Quyền hạn ({watchedPermissions.length}/{ALL_PERMISSION_KEYS.length})
+            Quyền hạn ({watchedPermissions.length}/{GLOBAL_PERMISSION_KEYS.length})
           </span>
           <Button
             type="button"
@@ -155,39 +143,34 @@ export default function SettingsRoleForm({ title, initial, submitLabel, disabled
         </div>
 
         <div className="flex flex-col gap-3 rounded-md border border-emerald-200/70 bg-white p-2.5">
-          {PERMISSION_GROUPS.map(({ group, items }) => (
-            <div key={group} className="flex flex-col gap-1.5">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{group}</span>
-              <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-                {items.map((perm) => {
-                  const checked = watchedPermissions.includes(perm.key);
-                  return (
-                    <label
-                      key={perm.key}
-                      className={cn(
-                        'flex cursor-pointer items-start gap-2 rounded-md border px-2.5 py-2 transition-colors',
-                        checked
-                          ? 'border-emerald-300 bg-emerald-50/60'
-                          : 'border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50/50',
-                        disabled && 'cursor-not-allowed opacity-60',
-                      )}
-                    >
-                      <Checkbox
-                        checked={checked}
-                        disabled={disabled}
-                        onCheckedChange={() => togglePermission(perm.key)}
-                        className="mt-0.5"
-                      />
-                      <span className="flex min-w-0 flex-col gap-0.5">
-                        <span className="text-xs font-semibold text-gray-900">{perm.label}</span>
-                        <span className="text-[11px] leading-snug text-muted-foreground">{perm.description}</span>
-                      </span>
-                    </label>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
+          <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+            {GLOBAL_PERMISSIONS.map((perm) => {
+              const checked = watchedPermissions.includes(perm.key);
+              return (
+                <label
+                  key={perm.key}
+                  className={cn(
+                    'flex cursor-pointer items-start gap-2 rounded-md border px-2.5 py-2 transition-colors',
+                    checked
+                      ? 'border-emerald-300 bg-emerald-50/60'
+                      : 'border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50/50',
+                    disabled && 'cursor-not-allowed opacity-60',
+                  )}
+                >
+                  <Checkbox
+                    checked={checked}
+                    disabled={disabled}
+                    onCheckedChange={() => togglePermission(perm.key)}
+                    className="mt-0.5"
+                  />
+                  <span className="flex min-w-0 flex-col gap-0.5">
+                    <span className="text-xs font-semibold text-gray-900">{perm.label}</span>
+                    <span className="text-[11px] leading-snug text-muted-foreground">{perm.description}</span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
         </div>
       </div>
     </SettingsInlineForm>

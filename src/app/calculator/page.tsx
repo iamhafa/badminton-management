@@ -35,7 +35,7 @@ export default function CalculatorPage() {
   const ability = useAppAbility();
   const canCreateGroup: boolean = ability.can('create', 'Group');
   const { data: allGroups, isPending: loadingGroups } = useQueryGroups();
-  // Chỉ liệt kê nhóm mà tài khoản tạo được buổi chơi (Admin thấy mọi nhóm).
+  // Chỉ liệt kê nhóm mà chức danh của tài khoản trong nhóm đó có `session:write`.
   const groups: TGroup[] = useMemo(
     () => allGroups.filter((g: TGroup) => ability.can('create', asSession({ group_id: g.id }))),
     [allGroups, ability],

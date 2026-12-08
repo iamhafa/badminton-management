@@ -27,6 +27,7 @@ export default function GroupDetailPage() {
     linkedEmailByMemberId,
     sessionCount,
     canManage,
+    canDelete,
     canDeleteMember,
     canEditMemberTitle,
     cloudOnline,
@@ -92,6 +93,7 @@ export default function GroupDetailPage() {
         sessionCount={sessionCount}
         disabled={disabled}
         canManage={canManage}
+        canDelete={canDelete}
         onEdit={openEditGroup}
         onDelete={handleDelete}
       />

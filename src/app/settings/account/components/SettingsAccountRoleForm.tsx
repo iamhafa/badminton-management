@@ -80,7 +80,9 @@ export default function SettingsAccountRoleForm({
       <div className="flex flex-col gap-1.5" aria-live="polite">
         <span className="text-xs font-semibold text-gray-600">Quyền của vai trò này</span>
         {selected?.is_admin ? (
-          <p className="text-xs text-gray-700">Toàn quyền với mọi dữ liệu trong hệ thống.</p>
+          <p className="text-xs text-gray-700">
+            Mọi quyền toàn hệ thống (nhóm, sân, cầu, chức danh, phân quyền). Không gồm tính tiền và thu tiền của nhóm.
+          </p>
         ) : isEmpty(selected?.role_permissions) ? (
           <p className="text-xs text-gray-600 italic">Không có quyền thao tác nào, chỉ được xem Thống kê và Lịch sử.</p>
         ) : (

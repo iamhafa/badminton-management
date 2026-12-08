@@ -20,7 +20,7 @@ export default function GroupsPage() {
     loadErrorMessage,
     creating,
     canCreateGroup,
-    canManageGroup,
+    canDeleteGroup,
     openCreating,
     closeForm,
     courtName,
@@ -78,7 +78,7 @@ export default function GroupsPage() {
             courtName={courtName(group.default_court_id)}
             sessionCount={sessionCountOf(group.id)}
             disabled={disabled}
-            canManage={canManageGroup(group.id)}
+            canDelete={canDeleteGroup(group)}
             onDelete={() => handleDelete(group)}
           />
         ))}

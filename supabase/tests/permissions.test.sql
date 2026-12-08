@@ -737,6 +737,10 @@ BEGIN
   PERFORM set_config('request.jwt.claims', json_build_object('sub', v_role_mgr_uid, 'role', 'authenticated')::text, true);
 
   -- 8a. CANNOT insert title_permissions on a title the caller holds
+  -- This user has role:manage only (no title:manage), so RLS would also deny the insert. The case
+  -- still sees 'self_title_permissions_locked' only because the BEFORE trigger fires before the RLS
+  -- check. The fixture stays as is because 8b depends on it; rule 5.3.5 (self-title lock for a
+  -- title:manage holder) is covered by case T2 in supabase/tests/role-separation.test.sql.
   BEGIN
     INSERT INTO public.title_permissions (title_id, permission_key)
     VALUES (v_plain_title_id, 'group:manage');
@@ -749,17 +753,13 @@ BEGIN
       END IF;
   END;
 
-  -- 8b. CANNOT grant an unheld permission (session:write) on another title
+  -- 8b. role:manage-only user CANNOT write title_permissions (no title:manage)
   BEGIN
     INSERT INTO public.title_permissions (title_id, permission_key)
     VALUES (v_mgr_title_id, 'session:write');
-    RAISE EXCEPTION 'Test 8b failed: role:manage user granted unheld session:write on title';
+    RAISE EXCEPTION 'Test 8b failed: title_permissions insert by role:manage-only user was not denied';
   EXCEPTION
-    WHEN raise_exception THEN
-      GET STACKED DIAGNOSTICS v_hint = PG_EXCEPTION_HINT;
-      IF v_hint <> 'cannot_grant_unheld_permission' THEN
-        RAISE EXCEPTION 'Test 8b unexpected hint: %', v_hint;
-      END IF;
+    WHEN insufficient_privilege THEN NULL;
   END;
 
   -- 8c. Admin CAN modify title_permissions freely

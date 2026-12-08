@@ -74,8 +74,12 @@ interface AbilityInput {
   userId?: string;
   /** Vai trò hệ thống đang gán cho tài khoản, `undefined` khi chưa đăng nhập hoặc chưa có hồ sơ. */
   roleId?: string;
+  /** Tài khoản giữ vai trò Quản trị viên. Chỉ dùng cho các quy tắc `cannot` về khóa vai trò Quản trị viên. */
   isAdmin: boolean;
-  /** Quyền (mọi phạm vi) của Vai trò hệ thống đang gán cho tài khoản. */
+  /**
+   * Khóa toàn hệ thống của Vai trò hệ thống đang gán cho tài khoản. Với Quản trị viên, nơi gọi truyền sẵn `GLOBAL_PERMISSION_KEYS`.
+   * Khóa Phạm vi nhóm trong đây bị bỏ qua: quyền trong nhóm chỉ đến từ `memberships`.
+   */
   rolePermissionKeys: readonly PermissionKey[];
   /** Mỗi nhóm mà tài khoản có Liên kết, cùng các quyền Phạm vi nhóm của Chức danh trong nhóm đó. */
   memberships: readonly {
@@ -90,7 +94,7 @@ export function defineAbilityFor(input: AbilityInput): AppAbility {
 }
 
 /**
- * Quy tắc CASL từ Vai trò hệ thống và các Liên kết thành viên của tài khoản (phần "phân phối quyền").
+ * Quy tắc CASL từ Vai trò hệ thống và các Liên kết thành viên của tài khoản (phần "phân phối quyền"). Không có `manage all`, kể cả Admin.
  * Mỗi khóa quyền của `PERMISSION_CATALOG` được dịch sang quy tắc trên thực thể tại đây, và phải khớp RLS cùng các trigger chốt chặn.
  * Quy tắc `cannot` luôn đứng sau `can` cùng cặp (CASL ưu tiên quy tắc khai báo sau) và mang lý do (`because`) để hiện ra giao diện.
  * Khi viết test, kiểm tra kết quả `ability.can(...)` theo từng tình huống, không so sánh mảng quy tắc.
@@ -98,11 +102,40 @@ export function defineAbilityFor(input: AbilityInput): AppAbility {
 function defineRulesFor({ userId, roleId, isAdmin, rolePermissionKeys, memberships }: AbilityInput): RawRuleOf<AppAbility>[] {
   const { can, cannot, rules } = new AbilityBuilder<AppAbility>(createMongoAbility);
 
-  if (isAdmin) {
-    can('manage', 'all');
-  } else {
-    defineNonAdminRules(can, cannot, rolePermissionKeys, memberships);
+  const roleKeys: ReadonlySet<PermissionKey> = new Set(rolePermissionKeys);
+  // Quyền toàn hệ thống: chỉ đến từ Vai trò hệ thống.
+  if (roleKeys.has('group:admin')) can(['create', 'update', 'delete'], 'Group');
+  // Liên kết tài khoản với thành viên (`members.profile_id`, `can_link_members()`): cần cả hai khóa.
+  if (roleKeys.has('group:admin') && roleKeys.has('role:manage')) can('update', 'Member', 'profile_id');
+
+  if (roleKeys.has('court:manage')) can('manage', 'Court');
+  if (roleKeys.has('shuttlecock:manage')) can('manage', 'Shuttlecock');
+  if (roleKeys.has('title:manage')) can('manage', 'MemberTitle');
+  if (roleKeys.has('role:manage')) {
+    can('manage', 'Role');
+    can('update', 'Account', ['role_id']);
+    if (!isAdmin) {
+      // `guard_profile_role_change`: chỉ Admin gán hoặc gỡ vai trò Quản trị viên.
+      cannot('assign', 'Role', { is_admin: true }).because('Chỉ quản trị viên mới gán được vai trò Quản trị viên.');
+      cannot('update', 'Account', ['role_id'], { is_admin: true }).because(
+        'Chỉ quản trị viên mới đổi được vai trò của quản trị viên.',
+      );
+    }
   }
+
+  // Quyền Phạm vi nhóm: chỉ đến từ Chức danh của thành viên đã liên kết, trong đúng nhóm đó.
+  const groupIdsWith = (key: PermissionKey): string[] =>
+    memberships.filter((membership) => membership.titlePermissionKeys.includes(key)).map((membership) => membership.groupId);
+
+  // Xóa nhóm chỉ `group:admin`, nên ở đây chỉ sửa.
+  const managedGroupIds = groupIdsWith('group:manage');
+  if (managedGroupIds.length > 0) can('update', 'Group', { id: { $in: managedGroupIds } });
+
+  // `manage` bao gồm cả `markPaid`: ai ghi được buổi chơi thì cũng đánh dấu thanh toán được.
+  const writableGroupIds = groupIdsWith('session:write');
+  if (writableGroupIds.length > 0) can('manage', 'Session', { group_id: { $in: writableGroupIds } });
+  const payableGroupIds = groupIdsWith('payment:mark');
+  if (payableGroupIds.length > 0) can('markPaid', 'Session', { group_id: { $in: payableGroupIds } });
 
   // `guard_role_lock`: vai trò Quản trị viên bất biến với mọi người; người thường không tự sửa/xóa vai trò mình giữ.
   cannot(['update', 'delete'], 'Role', { is_admin: true }).because('Vai trò Quản trị viên không thể chỉnh sửa hay xóa.');
@@ -116,54 +149,4 @@ function defineRulesFor({ userId, roleId, isAdmin, rolePermissionKeys, membershi
   }
 
   return rules;
-}
-
-function defineNonAdminRules(
-  can: AbilityBuilder<AppAbility>['can'],
-  cannot: AbilityBuilder<AppAbility>['cannot'],
-  rolePermissionKeys: AbilityInput['rolePermissionKeys'],
-  memberships: AbilityInput['memberships'],
-): void {
-  const roleKeys: ReadonlySet<PermissionKey> = new Set(rolePermissionKeys);
-
-  // Quyền toàn hệ thống: chỉ đến từ Vai trò hệ thống.
-  if (roleKeys.has('court:manage')) can('manage', 'Court');
-  if (roleKeys.has('shuttlecock:manage')) can('manage', 'Shuttlecock');
-  if (roleKeys.has('role:manage')) {
-    can('manage', ['Role', 'MemberTitle']);
-    can('update', 'Account', ['role_id']);
-    // `guard_profile_role_change`: chỉ Admin gán hoặc gỡ vai trò Quản trị viên.
-    cannot('assign', 'Role', { is_admin: true }).because('Chỉ quản trị viên mới gán được vai trò Quản trị viên.');
-    cannot('update', 'Account', ['role_id'], { is_admin: true }).because(
-      'Chỉ quản trị viên mới đổi được vai trò của quản trị viên.',
-    );
-  }
-  // Liên kết tài khoản với thành viên (`members.profile_id`) chỉ Admin (`guard_member_profile_link`):
-  // không có quy tắc `update Member` nào ngoài `manage all`.
-
-  /**
-   * Nhóm áp dụng một quyền Phạm vi nhóm: `undefined` là mọi nhóm (quyền đến từ Vai trò hệ thống),
-   * mảng là các nhóm đã liên kết có Chức danh mang quyền đó (rỗng thì không có quyền).
-   */
-  function groupIdsWith(key: PermissionKey): string[] | undefined {
-    if (roleKeys.has(key)) return undefined;
-
-    const membershipsWithKey = memberships.filter((membership) => membership.titlePermissionKeys.includes(key));
-    const groupIds: string[] = membershipsWithKey.map((membership) => membership.groupId);
-    return groupIds;
-  }
-
-  // Tạo nhóm chỉ Admin (`manage all`), nên ở đây chỉ sửa/xóa.
-  const managedGroupIds = groupIdsWith('group:manage');
-  if (!managedGroupIds) can(['update', 'delete'], 'Group');
-  else if (managedGroupIds.length > 0) can(['update', 'delete'], 'Group', { id: { $in: managedGroupIds } });
-
-  // `manage` bao gồm cả `markPaid`: ai ghi được buổi chơi thì cũng đánh dấu thanh toán được.
-  const writableGroupIds = groupIdsWith('session:write');
-  if (!writableGroupIds) can('manage', 'Session');
-  else if (writableGroupIds.length > 0) can('manage', 'Session', { group_id: { $in: writableGroupIds } });
-
-  const payableGroupIds = groupIdsWith('payment:mark');
-  if (!payableGroupIds) can('markPaid', 'Session');
-  else if (payableGroupIds.length > 0) can('markPaid', 'Session', { group_id: { $in: payableGroupIds } });
 }

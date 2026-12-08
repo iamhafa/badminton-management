@@ -19,7 +19,7 @@ export function useAccountsPage() {
   const cloudOnline: boolean = useConnectionStore((state: ConnectionState) => state.cloudStatus === 'online');
   const { user } = useAuth();
   const ability = useAppAbility();
-  /** Liên kết tài khoản với thành viên (`members.profile_id`): chỉ Admin có quy tắc này. */
+  /** Liên kết tài khoản với thành viên (`members.profile_id`): cần cả `group:admin` và `role:manage`. */
   const canLinkMembers: boolean = ability.can('update', 'Member', 'profile_id');
   const { data: profiles, isPending: loadingProfiles, error: profilesError } = useQueryProfiles();
   const { data: roles, isPending: loadingRoles } = useQueryRoles();
@@ -82,9 +82,9 @@ export function useAccountsPage() {
     return filterUnlinkedMembers(allMembers, groupId);
   }
 
-  /** Trả về thông báo lỗi để hiện trong form, hoặc null nếu liên kết thành công. Chỉ Admin. */
+  /** Trả về thông báo lỗi để hiện trong form, hoặc null nếu liên kết thành công. Cần `group:admin` và `role:manage`. */
   async function handleLink(profile: TProfileWithRole, groupId: string, memberId: string): Promise<string | null> {
-    if (!canLinkMembers) return 'Chỉ quản trị viên mới được liên kết tài khoản.';
+    if (!canLinkMembers) return 'Chỉ người có quyền quản trị nhóm và phân quyền mới được liên kết tài khoản.';
     if (hasDuplicateLink(allMembers, groupId, profile.id)) {
       return 'Tài khoản này đã liên kết với một thành viên khác trong nhóm này.';
     }
@@ -98,7 +98,7 @@ export function useAccountsPage() {
     }
   }
 
-  /** Gỡ liên kết của một thành viên. Chỉ Admin. */
+  /** Gỡ liên kết của một thành viên. Cần `group:admin` và `role:manage`. */
   async function handleUnlink(profile: TProfileWithRole, memberId: string): Promise<void> {
     if (!canLinkMembers) return;
     try {

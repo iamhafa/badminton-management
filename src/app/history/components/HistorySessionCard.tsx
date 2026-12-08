@@ -68,7 +68,9 @@ export default function HistorySessionCard({
   const males: TSessionPlayer[] = bill.session_players.filter((p) => p.gender === 'MALE');
   const { totalCount, maleCount, femaleCount } = countPlayers(bill.session_players);
   const summary: TPaymentSummary = getPaymentSummary(bill);
-  // Quyền tính theo nhóm của buổi chơi (Admin và vai trò toàn hệ thống có quyền trên mọi nhóm).
+  // Quyền lấy từ chức danh của thành viên được liên kết trong nhóm của buổi chơi:
+  // `session:write` để sửa/xóa, `payment:mark` hoặc `session:write` để đánh dấu đã trả.
+  // Buổi của nhóm đã xóa (`group_id = null`) chỉ được xem.
   const session = asSession(bill);
   const canWriteSession: boolean = ability.can('update', session);
   const canMarkPayment: boolean = ability.can('markPaid', session);

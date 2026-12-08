@@ -17,7 +17,7 @@ interface SettingsAccountRowProps {
   lockReason: string | null;
   disabled: boolean;
   onEdit: () => void;
-  /** Được liên kết/gỡ liên kết thành viên (chỉ Admin); không được thì chỉ xem. */
+  /** Được liên kết/gỡ liên kết thành viên (cần `group:admin` và `role:manage`); không được thì chỉ xem. */
   canLinkMembers: boolean;
   /** Nhóm, để hiện tên nhóm của từng liên kết. */
   groups: TGroup[];
@@ -29,7 +29,7 @@ interface SettingsAccountRowProps {
 
 /**
  * Một tài khoản trong danh sách: email, huy hiệu vai trò đăng nhập, các thành viên đã liên kết
- * và menu "⋯" (đổi vai trò, liên kết thành viên). Gỡ liên kết chỉ hiện với Admin.
+ * và menu "⋯" (đổi vai trò, liên kết thành viên). Gỡ liên kết chỉ hiện khi có `group:admin` và `role:manage`.
  */
 export default function SettingsAccountRow({
   profile,

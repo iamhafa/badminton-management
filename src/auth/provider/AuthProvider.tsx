@@ -4,7 +4,7 @@ import { EQueryKey } from '@/enum/query-key.enum';
 import { ProfileApi } from '@/libs/supabase';
 import type { TMembershipWithTitlePermissions } from '@/libs/supabase/api/profile.api';
 import { SupabaseClientApi } from '@/libs/supabase/client/supabase.client';
-import type { PermissionKey } from '@/types/permission.type';
+import { GLOBAL_PERMISSION_KEYS, type PermissionKey } from '@/types/permission.type';
 import type { TProfile, TProfileWithRole } from '@/types/profile.type';
 import type { TRole } from '@/types/role.type';
 import { AbilityProvider } from '@casl/react';
@@ -101,7 +101,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         userId: user?.id,
         roleId: role?.id,
         isAdmin,
-        rolePermissionKeys: (role?.role_permissions ?? []).map((rp) => rp.permission_key as PermissionKey),
+        // Admin luôn có đủ khóa toàn hệ thống; khóa Phạm vi nhóm chỉ đến từ Chức danh (`memberships`).
+        rolePermissionKeys: isAdmin
+          ? GLOBAL_PERMISSION_KEYS
+          : (role?.role_permissions ?? []).map((rp) => rp.permission_key as PermissionKey),
         memberships: (membershipsQuery.data ?? []).map((m) => ({
           groupId: m.group_id,
           titlePermissionKeys: m.title_permissions,

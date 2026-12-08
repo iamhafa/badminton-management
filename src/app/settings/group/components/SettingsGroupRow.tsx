@@ -13,8 +13,8 @@ interface SettingsGroupRowProps {
   courtName: string | undefined;
   sessionCount: number;
   disabled: boolean;
-  /** Có `group:manage` trên nhóm này; không có thì ẩn thao tác xóa. */
-  canManage: boolean;
+  /** Xóa được nhóm này (`group:admin`); không có thì ẩn thao tác xóa. */
+  canDelete: boolean;
   onDelete: () => void;
 }
 
@@ -27,7 +27,7 @@ export default function SettingsGroupRow({
   courtName,
   sessionCount,
   disabled,
-  canManage,
+  canDelete,
   onDelete,
 }: SettingsGroupRowProps) {
   const router = useRouter();
@@ -46,7 +46,7 @@ export default function SettingsGroupRow({
           icon: ChevronRight,
           onSelect: () => router.push(`/settings/group/${group.id}`),
         },
-        ...(canManage
+        ...(canDelete
           ? [
               {
                 key: 'delete',

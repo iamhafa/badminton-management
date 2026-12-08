@@ -60,7 +60,8 @@ export default function SettingsRoleRow({
       footer={
         role.is_admin ? (
           <p className="px-3 pb-2 text-[11px] text-gray-600">
-            Toàn quyền với mọi dữ liệu. Chỉ gán cho tài khoản đăng nhập, không chỉnh sửa hay xóa được.
+            Giữ mọi quyền toàn hệ thống. Không tính tiền hay đánh dấu thanh toán: muốn làm thì liên kết với thành viên có chức
+            danh phù hợp. Không chỉnh sửa hay xóa được.
           </p>
         ) : (
           <>
