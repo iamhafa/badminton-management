@@ -348,10 +348,10 @@ export default function AppSidebar() {
                 <div className="mb-1.5 flex items-center justify-between gap-2 rounded-lg border border-sidebar-border bg-white p-2 group-data-[collapsible=icon]:hidden">
                   <div className="flex min-w-0 flex-col gap-1">
                     <span className="truncate text-xs font-semibold text-gray-900">
-                      {profile?.display_name || user?.email || 'Tài khoản'}
+                      {profile?.display_name ? `${profile.display_name} (${user?.email})` : user?.email}
                     </span>
                     <div className="flex items-center gap-1.5">
-                      <RoleBadge name={role?.name ?? 'Chưa phân quyền'} color={role?.color} icon={role?.icon} />
+                      {role && <RoleBadge name={role.name} color={role.color} icon={role.icon} />}
                     </div>
                   </div>
                   <Button
