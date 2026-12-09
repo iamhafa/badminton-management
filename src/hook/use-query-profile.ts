@@ -1,8 +1,10 @@
 import { EQueryKey } from '@/enum/query-key.enum';
 import { ProfileApi } from '@/libs/supabase';
 import type { TMembership } from '@/types/permission.type';
+import { TMembershipWithTitlePermissions } from '@/types/player.type';
 import type { TProfileWithRole } from '@/types/profile.type';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { isNil } from 'lodash';
 
 /** Lấy danh sách tài khoản đăng nhập kèm vai trò (chỉ người có quyền `role:manage` thấy đủ). */
 export function useQueryProfiles() {
@@ -21,6 +23,24 @@ export function useQueryMemberships() {
     queryFn: () => ProfileApi.fetchMemberships(),
     initialData: [],
     initialDataUpdatedAt: 0,
+  });
+}
+
+/** Hồ sơ và vai trò (kèm quyền) của tài khoản đang đăng nhập. Chỉ chạy khi đã có `userId`. */
+export function useQueryMyProfile(userId?: string) {
+  return useQuery<TProfileWithRole | null, Error>({
+    queryKey: [EQueryKey.PROFILES, 'me', userId],
+    queryFn: () => ProfileApi.fetchByUserId(userId!),
+    enabled: !isNil(userId),
+  });
+}
+
+/** Các liên kết thành viên của tài khoản đang đăng nhập, kèm nhóm, chức danh và quyền của chức danh. Chỉ chạy khi đã có `userId`. */
+export function useQueryMyMemberships(userId?: string) {
+  return useQuery<TMembershipWithTitlePermissions[], Error>({
+    queryKey: [EQueryKey.MEMBERSHIPS, 'me', userId],
+    queryFn: () => ProfileApi.fetchMembershipsByUserId(userId!),
+    enabled: !isNil(userId),
   });
 }
 

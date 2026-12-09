@@ -1,14 +1,7 @@
-import type { PermissionKey, TMembership } from '@/types/permission.type';
-import type { TMember } from '@/types/player.type';
+import type { TMembership } from '@/types/permission.type';
+import type { TMember, TMembershipWithTitlePermissions } from '@/types/player.type';
 import type { TProfile, TProfileWithRole } from '@/types/profile.type';
 import { SupabaseClientApi } from '../client/supabase.client';
-
-/** Liên kết của 1 tài khoản kèm quyền Phạm vi nhóm của chức danh thành viên đó (`null` nếu chưa có chức danh). */
-export type TMembershipWithTitlePermissions = {
-  group_id: string;
-  member: TMember;
-  title_permissions: PermissionKey[];
-};
 
 /** Hồ sơ tài khoản đăng nhập: bảng `profiles` join `roles` (+ `role_permissions`), và liên kết `members.profile_id`. */
 export class ProfileApi extends SupabaseClientApi {
@@ -61,15 +54,11 @@ export class ProfileApi extends SupabaseClientApi {
   static async fetchMembershipsByUserId(userId: string): Promise<TMembershipWithTitlePermissions[]> {
     const { data, error } = await this.database
       .from('members')
-      .select('*, member_titles(title_permissions(permission_key))')
+      .select('*, groups(name), member_titles(name, color, icon, title_permissions(permission_key))')
       .eq('profile_id', userId);
     if (error) throw error;
 
-    return (data ?? []).map(({ member_titles, ...member }) => ({
-      group_id: member.group_id,
-      member: member as TMember,
-      title_permissions: (member_titles?.title_permissions ?? []).map((tp) => tp.permission_key as PermissionKey),
-    }));
+    return data as TMembershipWithTitlePermissions[];
   }
 
   /**

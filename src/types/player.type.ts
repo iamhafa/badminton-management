@@ -1,5 +1,6 @@
 import type { Tables } from '@/libs/supabase/types/database.type';
 import type { RoleColor, RoleIcon } from '@/types/role.type';
+import { TMemberTitle } from './member-title.type';
 
 export type Gender = 'MALE' | 'FEMALE';
 export type MemberType = 'REGULAR' | 'GUEST';
@@ -31,4 +32,13 @@ export type TParticipant = {
   role_color: RoleColor | null; // snapshot màu badge vai trò
   role_icon: RoleIcon | null; // snapshot icon badge vai trò
   drinks_water: boolean;
+};
+
+/**
+ * Liên kết của 1 tài khoản: dòng `members` kèm tên nhóm (`groups`) và chức danh (`member_titles`, `null` nếu chưa gán)
+ * cùng quyền Phạm vi nhóm của chức danh đó.
+ */
+export type TMembershipWithTitlePermissions = TMember & {
+  groups: { name: string };
+  member_titles: Pick<TMemberTitle, 'name' | 'color' | 'icon' | 'title_permissions'> | null;
 };

@@ -1,23 +1,25 @@
 'use client';
 
 import { EQueryKey } from '@/enum/query-key.enum';
-import { ProfileApi } from '@/libs/supabase';
-import type { TMembershipWithTitlePermissions } from '@/libs/supabase/api/profile.api';
+import { useQueryMyMemberships, useQueryMyProfile } from '@/hook/use-query-profile';
 import { SupabaseClientApi } from '@/libs/supabase/client/supabase.client';
 import { GLOBAL_PERMISSION_KEYS, type PermissionKey } from '@/types/permission.type';
-import type { TProfile, TProfileWithRole } from '@/types/profile.type';
+import type { TProfile } from '@/types/profile.type';
 import type { TRole } from '@/types/role.type';
 import { AbilityProvider } from '@casl/react';
 import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js';
-import { QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
+import { QueryClient, useQueryClient } from '@tanstack/react-query';
 import { isNil, omit } from 'lodash';
 import { createContext, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { defineAbilityFor, type AppAbility } from '../casl/ability';
+import { TMembershipWithTitlePermissions } from '@/types/player.type';
 
 export interface AuthContextValue {
   user?: User;
   profile?: TProfile;
   role?: TRole;
+  /** Các liên kết thành viên của tài khoản (nhóm + chức danh), rỗng khi chưa đăng nhập. */
+  memberships: TMembershipWithTitlePermissions[];
   isAuthenticated: boolean;
   isLoading: boolean;
   profileError: Error | null;
@@ -26,6 +28,8 @@ export interface AuthContextValue {
   signOut: () => Promise<void>;
 }
 
+/** Mảng rỗng cố định để `useMemo` của context không đổi tham chiếu khi chưa có dữ liệu. */
+const EMPTY_MEMBERSHIPS: TMembershipWithTitlePermissions[] = [];
 export const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -36,7 +40,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const {
       data: { subscription },
-    } = SupabaseClientApi.auth.onAuthStateChange((_event: AuthChangeEvent, session: Session | null) => {
+    } = SupabaseClientApi.auth.onAuthStateChange((event: AuthChangeEvent, session: Session | null) => {
       setUser(session?.user);
       setAuthReady(true);
     });
@@ -46,17 +50,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const profileQuery = useQuery<TProfileWithRole | null, Error>({
-    queryKey: [EQueryKey.PROFILES, 'me', user?.id],
-    queryFn: () => ProfileApi.fetchByUserId(user!.id),
-    enabled: !isNil(user?.id),
-  });
-
-  const membershipsQuery = useQuery<TMembershipWithTitlePermissions[], Error>({
-    queryKey: [EQueryKey.MEMBERSHIPS, 'me', user?.id],
-    queryFn: () => ProfileApi.fetchMembershipsByUserId(user!.id),
-    enabled: !isNil(user?.id),
-  });
+  const profileQuery = useQueryMyProfile(user?.id);
+  const membershipsQuery = useQueryMyMemberships(user?.id);
 
   const profile: TProfile | undefined = useMemo(
     () => (!isNil(profileQuery.data) ? omit(profileQuery.data, 'roles') : undefined),
@@ -95,22 +90,42 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await queryClient.invalidateQueries();
   }, [queryClient]);
 
+  const memberships: TMembershipWithTitlePermissions[] = membershipsQuery.data ?? EMPTY_MEMBERSHIPS;
+
+  // Admin luôn có đủ khóa toàn hệ thống; vai trò khác lấy khóa từ `role_permissions`.
+  const rolePermissionKeys: PermissionKey[] = useMemo(() => {
+    if (isAdmin) return GLOBAL_PERMISSION_KEYS;
+    const rolePermissions = role?.role_permissions ?? [];
+    const keys: PermissionKey[] = rolePermissions.map((rolePermission) => rolePermission.permission_key);
+
+    return keys;
+  }, [isAdmin, role]);
+
+  // Khóa Phạm vi nhóm chỉ đến từ Chức danh của thành viên đã liên kết, tính theo từng nhóm.
+  const abilityMemberships = useMemo(
+    () =>
+      memberships.map((membership) => {
+        const titlePermissions = membership.member_titles?.title_permissions ?? [];
+        const titlePermissionKeys: PermissionKey[] = titlePermissions.map((titlePermission) => titlePermission.permission_key);
+
+        return {
+          groupId: membership.group_id,
+          titlePermissionKeys,
+        };
+      }),
+    [memberships],
+  );
+
   const ability: AppAbility = useMemo(
     () =>
       defineAbilityFor({
         userId: user?.id,
         roleId: role?.id,
         isAdmin,
-        // Admin luôn có đủ khóa toàn hệ thống; khóa Phạm vi nhóm chỉ đến từ Chức danh (`memberships`).
-        rolePermissionKeys: isAdmin
-          ? GLOBAL_PERMISSION_KEYS
-          : (role?.role_permissions ?? []).map((rp) => rp.permission_key as PermissionKey),
-        memberships: (membershipsQuery.data ?? []).map((m) => ({
-          groupId: m.group_id,
-          titlePermissionKeys: m.title_permissions,
-        })),
+        rolePermissionKeys,
+        memberships: abilityMemberships,
       }),
-    [user?.id, role, isAdmin, membershipsQuery.data],
+    [user?.id, role?.id, isAdmin, rolePermissionKeys, abilityMemberships],
   );
 
   const value = useMemo<AuthContextValue>(
@@ -118,6 +133,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       profile,
       role,
+      memberships,
       isAuthenticated: !isNil(user),
       isLoading,
       profileError,
@@ -125,7 +141,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signIn,
       signOut,
     }),
-    [user, profile, role, isLoading, profileError, retryProfile, signIn, signOut],
+    [user, profile, role, memberships, isLoading, profileError, retryProfile, signIn, signOut],
   );
 
   return (

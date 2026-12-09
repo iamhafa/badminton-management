@@ -2,6 +2,7 @@
 
 import { Can, useAppAbility, useAuth } from '@/auth';
 import RoleBadge from '@/components/common/RoleBadge';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {
   Sidebar,
@@ -21,6 +22,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useConnectionStore, type CloudStatus, type ConnectionState } from '@/stores/connection.store';
 import { cn } from 'cn';
+import { isNil } from 'lodash';
 import {
   BadgeCheck,
   Calculator,
@@ -28,13 +30,11 @@ import {
   CloudOff,
   Feather,
   History,
-  LoaderCircle,
   LogIn,
   LogOut,
   MapPin,
   PanelLeftClose,
   PanelLeftOpen,
-  RefreshCw,
   ShieldCheck,
   UserCog,
   UserGroup,
@@ -57,7 +57,7 @@ const ADMINISTRATION_SUBJECTS = ['Role', 'Account'] as const;
 export default function AppSidebar() {
   const pathname: string = usePathname();
   const { isMobile, setOpenMobile, toggleSidebar } = useSidebar();
-  const { user, profile, role, isAuthenticated, isLoading: authLoading, signOut } = useAuth();
+  const { user, profile, role, memberships, isAuthenticated, isLoading: authLoading, signOut } = useAuth();
   const ability = useAppAbility();
   const cloudStatus: CloudStatus = useConnectionStore((state: ConnectionState) => state.cloudStatus);
   const retryConnection: VoidFunction = useConnectionStore((state: ConnectionState) => state.retryConnection);
@@ -332,10 +332,11 @@ export default function AppSidebar() {
           <SidebarMenuItem>
             {authLoading ? (
               <>
-                <div className="mb-1.5 flex items-center justify-between gap-2 rounded-lg border border-sidebar-border bg-white p-2 group-data-[collapsible=icon]:hidden">
+                <div className="mb-1.5 flex items-center gap-2 p-2 group-data-[collapsible=icon]:hidden">
+                  <Skeleton className="size-8 shrink-0 rounded-lg" />
                   <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                     <Skeleton className="h-3.5 w-24" />
-                    <Skeleton className="h-5 w-20 rounded-full" />
+                    <Skeleton className="h-3 w-32" />
                   </div>
                   <Skeleton className="size-8 shrink-0 rounded-md" />
                 </div>
@@ -345,14 +346,30 @@ export default function AppSidebar() {
               </>
             ) : isAuthenticated ? (
               <>
-                <div className="mb-1.5 flex items-center justify-between gap-2 rounded-lg border border-sidebar-border bg-white p-2 group-data-[collapsible=icon]:hidden">
-                  <div className="flex min-w-0 flex-col gap-1">
-                    <span className="truncate text-xs font-semibold text-gray-900">
-                      {profile?.display_name ? `${profile.display_name} (${user?.email})` : user?.email}
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                      {role && <RoleBadge name={role.name} color={role.color} icon={role.icon} />}
-                    </div>
+                <div className="mb-1.5 flex items-center gap-2 p-2 group-data-[collapsible=icon]:hidden">
+                  {/* Chưa có ảnh đại diện: dùng chữ cái đầu của email. */}
+                  <Avatar size="sm" aria-hidden className="rounded-lg after:rounded-lg">
+                    <AvatarFallback className="rounded-lg bg-emerald-100 text-sm font-semibold text-emerald-800">
+                      {(user?.email?.charAt(0) || '?').toUpperCase()}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="flex min-w-0 flex-1 flex-col gap-0.5 leading-tight">
+                    <span className="truncate text-sm font-semibold text-gray-900">{profile?.display_name || user?.email}</span>
+                    {profile?.display_name && <span className="truncate text-xs text-gray-600">{user?.email}</span>}
+                    {role && <RoleBadge name={role.name} color={role.color} icon={role.icon} className="mt-0.5 w-fit" />}
+                    {/* Chức danh theo từng nhóm đã liên kết (chỉ nhóm có gán chức danh). */}
+                    {memberships
+                      .filter((membership) => !isNil(membership.member_titles))
+                      .map((membership) => (
+                        <span key={membership.id} className="mt-1 flex min-w-0 flex-col items-start gap-0.5">
+                          <RoleBadge
+                            name={membership.member_titles?.name}
+                            color={membership.member_titles?.color}
+                            icon={membership.member_titles?.icon}
+                            className="max-w-full"
+                          />
+                        </span>
+                      ))}
                   </div>
                   <Button
                     variant="ghost"
@@ -390,63 +407,19 @@ export default function AppSidebar() {
             )}
           </SidebarMenuItem>
 
-          <SidebarMenuItem>
-            {/* Expanded view */}
-            <div className="flex flex-col gap-2 rounded-lg border border-sidebar-border bg-sidebar-accent/50 p-2.5 group-data-[collapsible=icon]:hidden text-xs">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Cơ sở dữ liệu</span>
-                <SidebarCloudBadge status={cloudStatus} />
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {cloudStatus === 'online'
-                  ? 'Đồng bộ Supabase thời gian thực.'
-                  : cloudStatus === 'connecting'
-                    ? 'Đang kiểm tra kết nối Cloud...'
-                    : 'Mất kết nối máy chủ Cloud.'}
-              </p>
-              {cloudStatus === 'offline' && (
-                <Button
-                  variant="outline"
-                  size="xs"
-                  onClick={retryConnection}
-                  className="h-10 w-full cursor-pointer border-destructive/30 text-destructive hover:bg-destructive/10 md:h-7"
-                >
-                  <RefreshCw className="size-3" aria-hidden /> Thử kết nối lại
-                </Button>
-              )}
-            </div>
-
-            {/* Collapsed view (icon-only with tooltip) */}
-            <div className="hidden group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:justify-center">
+          {/* Chỉ báo khi mất kết nối (lúc bình thường không cần hiện); thanh trên cùng của điện thoại đã có trạng thái riêng. */}
+          {cloudStatus === 'offline' && (
+            <SidebarMenuItem>
               <SidebarMenuButton
-                size="default"
-                aria-label={
-                  cloudStatus === 'online'
-                    ? 'Supabase: Đã kết nối'
-                    : cloudStatus === 'connecting'
-                      ? 'Supabase: Đang kết nối'
-                      : 'Supabase: Mất kết nối, bấm để thử lại'
-                }
-                tooltip={
-                  cloudStatus === 'online'
-                    ? 'Supabase: Đã kết nối'
-                    : cloudStatus === 'connecting'
-                      ? 'Supabase: Đang kết nối...'
-                      : 'Supabase: Mất kết nối (Click để thử lại)'
-                }
-                onClick={cloudStatus === 'offline' ? retryConnection : undefined}
-                className={cn('justify-center', cloudStatus === 'offline' && 'cursor-pointer')}
+                onClick={retryConnection}
+                tooltip="Mất kết nối máy chủ. Bấm để thử lại"
+                className="cursor-pointer text-destructive hover:bg-destructive/10 hover:text-destructive"
               >
-                {cloudStatus === 'connecting' ? (
-                  <LoaderCircle className="size-4 animate-spin text-amber-600" />
-                ) : cloudStatus === 'online' ? (
-                  <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
-                ) : (
-                  <RefreshCw className="size-4 text-destructive" />
-                )}
+                <CloudOff className="size-4" aria-hidden />
+                <span>Mất kết nối · Thử lại</span>
               </SidebarMenuButton>
-            </div>
-          </SidebarMenuItem>
+            </SidebarMenuItem>
+          )}
         </SidebarMenu>
       </SidebarFooter>
     </Sidebar>
@@ -459,27 +432,5 @@ function SidebarItemSkeleton({ widthClass }: { widthClass: string }) {
       <Skeleton className="size-4 shrink-0 rounded-md" />
       <Skeleton className={cn('h-3.5 group-data-[collapsible=icon]:hidden', widthClass)} />
     </div>
-  );
-}
-
-function SidebarCloudBadge({ status }: { status: CloudStatus }) {
-  if (status === 'connecting') {
-    return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700">
-        <LoaderCircle className="size-2.5 animate-spin" aria-hidden /> Kết nối...
-      </span>
-    );
-  }
-  if (status === 'online') {
-    return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
-        <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" /> Online
-      </span>
-    );
-  }
-  return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-[11px] font-medium text-red-700">
-      <CloudOff className="size-2.5" aria-hidden /> Offline
-    </span>
   );
 }
